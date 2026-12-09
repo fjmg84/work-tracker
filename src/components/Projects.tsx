@@ -3,6 +3,7 @@ import { Project, ProjectInput } from "../types";
 import { Pencil, Trash2, Plus, FolderGit2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "../store/appStore";
+import { api } from "../lib/api";
 
 export default function Projects() {
   const projects = useAppStore((s) => s.projects);
@@ -37,14 +38,14 @@ export default function Projects() {
     if (!name.trim() || !repo.trim() || !accountId) return;
 
     if (editing && editing.id) {
-      await window.api.db.updateProject({
+      await api.db.updateProject({
         id: editing.id,
         name,
         repo,
         account_id: Number(accountId),
       });
     } else {
-      await window.api.db.createProject({
+      await api.db.createProject({
         name,
         repo,
         account_id: Number(accountId),
@@ -59,7 +60,7 @@ export default function Projects() {
       action: {
         label: "Eliminar",
         onClick: async () => {
-          await window.api.db.deleteProject(id);
+          await api.db.deleteProject(id);
           await loadProjects();
           toast.success("Proyecto eliminado");
         },

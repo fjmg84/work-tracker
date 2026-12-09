@@ -1,8 +1,8 @@
 node_modules
 
 dist/
-electron/dist/
-electron/tsconfig.node.tsbuildinfo
+server/dist/
+*.tsbuildinfo
 
 release/
 
@@ -22,3 +22,6 @@ logs/
 skills-lock.json
 start-service.sh
 videos/
+.env
+server/generated/
+scripts/dist/

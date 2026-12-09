@@ -1,13 +1,13 @@
-// Los tipos compartidos con el proceso main viven en electron/shared/contract.ts
-export * from "../electron/shared/contract";
+// Los tipos compartidos con el servidor viven en server/shared/contract.ts
+export * from "../server/shared/contract";
 
 import type {
   Account,
   Project,
   PullRequest,
   Session,
-} from "../electron/shared/contract";
-import type { Commit } from "../electron/shared/contract";
+} from "../server/shared/contract";
+import type { Commit } from "../server/shared/contract";
 
 // Tipos exclusivos del renderer
 export interface ReportData {

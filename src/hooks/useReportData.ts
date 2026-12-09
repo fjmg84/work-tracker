@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { generateReport } from "../lib/csv";
-import { Session, PullRequest, Commit } from "../types";
+import { Account, Session, PullRequest, Commit } from "../types";
 import { toast } from "sonner";
 import { useAppStore } from "../store/appStore";
 import dayjs from "dayjs";
+import { api } from "../lib/api";
+import { downloadFile } from "../lib/download";
 
 type ReportPr = PullRequest & { projectId: number };
 type ReportCommit = Commit & { projectId: number };
@@ -55,7 +57,7 @@ export function useReportData() {
   }, [sessionsVersion]);
 
   const getListSession = () => {
-    window.api.db
+    api.db
       .listSessions({
         from: dayjs(dateFrom).valueOf(),
         to: dayjs(dateTo).add(1, "day").valueOf(),
@@ -75,7 +77,7 @@ export function useReportData() {
 
     Promise.allSettled(
       projects.map(async (project) => {
-        const { prs } = await window.api.github.getUserActivity({
+        const { prs } = await api.github.getUserActivity({
           accountId: project.account_id,
           repo: project.repo,
           since: dayjs(dateFrom).valueOf(),
@@ -197,7 +199,7 @@ export function useReportData() {
         .filter((s) => sessionType(s) === "meet" && s.account_id)
         .map((s) => s.account_id),
     );
-    const result = accounts.filter((a) => activeAccountIds.has(a.id));
+    const result: Account[] = accounts.filter((a) => activeAccountIds.has(a.id));
     const hasMeetWithoutAccount = allSessions.some(
       (s) => sessionType(s) === "meet" && !s.account_id,
     );
@@ -296,12 +298,7 @@ export function useReportData() {
 
     const fromStr = formatedDateRange(dayjs(dateFrom));
     const toStr = formatedDateRange(dayjs(dateTo));
-    let defaultPath: string = `reporte-desde-${fromStr}-hasta-${toStr}.csv`;
-
-    const result = await window.api.app.showSaveDialog({ defaultPath });
-    if (result.canceled) return;
-
-    await window.api.app.exportCsv({ filePath: result.filePath!, content });
+    downloadFile(`reporte-desde-${fromStr}-hasta-${toStr}.csv`, content);
     toast.success("CSV exportado correctamente");
   };
 

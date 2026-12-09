@@ -5,17 +5,12 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { Toaster, toast } from "sonner";
 import "./index.css";
 
-// Errores IPC (promesas rechazadas sin catch) se muestran como toast en vez
-// de pasar desapercibidos en consola.
+// Errores de la API (promesas rechazadas sin catch) se muestran como toast en
+// vez de pasar desapercibidos en consola.
 window.addEventListener("unhandledrejection", (event) => {
   const message =
     event.reason instanceof Error ? event.reason.message : String(event.reason);
-  toast.error(
-    message.replace(
-      /^Error invoking remote method '[^']+':\s*(Error:\s*)?/,
-      "",
-    ),
-  );
+  toast.error(message);
 });
 
 ReactDOM.createRoot(document.getElementById("root")!).render(

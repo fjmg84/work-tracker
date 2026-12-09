@@ -1,8 +1,17 @@
 import { FormEvent, useState } from "react";
-import { Account } from "../types";
-import { Pencil, Trash2, Plus, Key } from "lucide-react";
+import { Account, githubTokenEnvVar } from "../types";
+import {
+  Pencil,
+  Trash2,
+  Plus,
+  Key,
+  ShieldCheck,
+  ShieldAlert,
+  Loader2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "../store/appStore";
+import { api } from "../lib/api";
 
 export default function Accounts() {
   const accounts = useAppStore((s) => s.accounts);
@@ -11,20 +20,32 @@ export default function Accounts() {
   const [editing, setEditing] = useState<Account | null>(null);
   const [label, setLabel] = useState<string>("");
   const [username, setUsername] = useState<string>("");
-  const [token, setToken] = useState<string>("");
+  const [checkingId, setCheckingId] = useState<number | null>(null);
 
   const reset = () => {
     setEditing(null);
     setLabel("");
     setUsername("");
-    setToken("");
   };
 
   const startEdit = (account: Account) => {
     setEditing(account);
     setLabel(account.label);
     setUsername(account.username);
-    setToken("");
+  };
+
+  const checkToken = async (account: Account) => {
+    setCheckingId(account.id);
+    try {
+      const result = await api.github.checkToken({ accountId: account.id });
+      if (result.valid) {
+        toast.success(`Token válido para @${result.username}`);
+      } else {
+        toast.error(`Token inválido: ${result.error}`);
+      }
+    } finally {
+      setCheckingId(null);
+    }
   };
 
   const startNew = () => {
@@ -37,44 +58,13 @@ export default function Accounts() {
     if (!label.trim() || !username.trim()) return;
 
     if (editing && editing.id) {
-      if (token.trim()) {
-        const result = await window.api.github.validateToken({ token });
-        if (!result.valid) {
-          toast.error(`Token inválido: ${result.error}`);
-          return;
-        }
-        if (result.username && result.username !== username.trim()) {
-          toast.error(
-            `El token pertenece al usuario "${result.username}", no a "${username.trim()}".`,
-          );
-          return;
-        }
-      }
-      await window.api.db.updateAccount({
-        id: editing.id,
-        label,
-        username,
-        token: token || undefined,
-      });
+      await api.db.updateAccount({ id: editing.id, label, username });
       toast.success("Cuenta actualizada");
     } else {
-      if (!token.trim()) {
-        toast.error("El token es obligatorio para una nueva cuenta.");
-        return;
-      }
-      const result = await window.api.github.validateToken({ token });
-      if (!result.valid) {
-        toast.error(`Token inválido: ${result.error}`);
-        return;
-      }
-      if (result.username && result.username !== username.trim()) {
-        toast.error(
-          `El token pertenece al usuario "${result.username}", no a "${username.trim()}".`,
-        );
-        return;
-      }
-      await window.api.db.createAccount({ label, username, token });
-      toast.success("Cuenta creada");
+      await api.db.createAccount({ label, username });
+      toast.success(
+        `Cuenta creada. Añade ${githubTokenEnvVar(username.trim())} al .env y reinicia el servidor.`,
+      );
     }
     reset();
     await loadAccounts();
@@ -88,7 +78,7 @@ export default function Accounts() {
         action: {
           label: "Eliminar",
           onClick: async () => {
-            await window.api.db.deleteAccount(id);
+            await api.db.deleteAccount(id);
             await loadAccounts();
             await loadProjects();
             toast.success("Cuenta eliminada");
@@ -129,8 +119,36 @@ export default function Accounts() {
               <div className="text-sm text-text-muted-light dark:text-text-muted-dark">
                 @{a.username}
               </div>
+              <div
+                className={`text-xs flex items-center gap-1 mt-1 ${
+                  a.has_token
+                    ? "text-green-600 dark:text-green-400"
+                    : "text-amber-600 dark:text-amber-400"
+                }`}
+              >
+                {a.has_token ? (
+                  <ShieldCheck className="w-3 h-3" />
+                ) : (
+                  <ShieldAlert className="w-3 h-3" />
+                )}
+                <code>{a.token_env}</code>
+                {a.has_token ? " configurado" : " no está en el .env"}
+              </div>
             </div>
             <div className="flex gap-2">
+              <button
+                className="btn btn-secondary flex items-center gap-2"
+                onClick={() => checkToken(a)}
+                disabled={!a.has_token || checkingId === a.id}
+                aria-label="Verificar token"
+              >
+                {checkingId === a.id ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <ShieldCheck className="w-4 h-4" />
+                )}
+                <span className="hidden sm:inline">Verificar</span>
+              </button>
               <button
                 className="btn btn-secondary flex items-center gap-2"
                 onClick={() => startEdit(a)}
@@ -186,22 +204,15 @@ export default function Accounts() {
               />
             </div>
           </div>
-          <div className="flex gap-3 mb-3 items-end">
-            <div className="flex-1">
-              <label className="block text-sm text-text-muted-light dark:text-text-muted-dark mb-1">
-                Token de acceso personal{" "}
-                {editing.id && "(dejar en blanco para mantener el actual)"}
-              </label>
-              <input
-                type="password"
-                className="input"
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-                required={!editing.id}
-                placeholder="ghp_..."
-              />
-            </div>
-          </div>
+          {username.trim() && (
+            <p className="text-sm text-text-muted-light dark:text-text-muted-dark mb-3">
+              El token se lee de{" "}
+              <code className="bg-surface-muted-light dark:bg-surface-muted-dark px-1 rounded">
+                {githubTokenEnvVar(username.trim())}
+              </code>{" "}
+              en el <code>.env</code> del servidor.
+            </p>
+          )}
           <div className="flex gap-3">
             <button type="submit" className="btn btn-primary">
               Guardar
@@ -214,7 +225,9 @@ export default function Accounts() {
       )}
 
       <p className="text-sm text-text-muted-light dark:text-text-muted-dark mt-3">
-        Crea un token en GitHub → Settings → Developer settings → Personal
+        Los tokens se configuran en el <code>.env</code> (una variable{" "}
+        <code>GITHUB_TOKEN_&lt;USUARIO&gt;</code> por cuenta) y se aplican al
+        reiniciar el servidor. Crea un token en GitHub → Settings → Developer settings → Personal
         access tokens → Tokens (classic). Necesita permisos de lectura de
         repositorios (
         <code className="bg-surface-muted-light dark:bg-surface-muted-dark px-1 rounded">

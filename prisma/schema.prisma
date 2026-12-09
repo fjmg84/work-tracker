@@ -1,0 +1,53 @@
+// Los nombres de modelos y campos coinciden con las tablas/columnas y con el
+// contrato IPC (electron/shared/contract.ts), por eso van en snake_case.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../server/generated/prisma"
+  moduleFormat = "cjs"
+  runtime      = "nodejs"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model accounts {
+  id       Int        @id @default(autoincrement())
+  label    String     @db.VarChar(255)
+  username String     @unique @db.VarChar(255)
+  projects projects[]
+  sessions sessions[]
+}
+
+model projects {
+  id         Int        @id @default(autoincrement())
+  name       String     @db.VarChar(255)
+  repo       String     @db.VarChar(255)
+  account_id Int
+  account    accounts   @relation(fields: [account_id], references: [id], onDelete: Cascade)
+  sessions   sessions[]
+
+  @@index([account_id])
+}
+
+// Los timestamps son epoch en milisegundos (BIGINT), igual que en SQLite.
+model sessions {
+  id              Int       @id @default(autoincrement())
+  project_id      Int?
+  start_time      BigInt
+  end_time        BigInt?
+  notes           String?   @db.Text
+  paused_at       BigInt?
+  total_paused_ms BigInt    @default(0)
+  session_type    String?   @default("work") @db.VarChar(32)
+  account_id      Int?
+  project         projects? @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  account         accounts? @relation(fields: [account_id], references: [id], onDelete: SetNull)
+
+  @@index([start_time], map: "idx_sessions_start_time")
+  @@index([project_id, start_time], map: "idx_sessions_project_start")
+  // MySQL no soporta índices parciales (WHERE end_time IS NULL)
+  @@index([end_time], map: "idx_sessions_end_time")
+  @@index([account_id])
+}

@@ -1,48 +1,37 @@
 {
   "name": "work-tracker",
   "version": "1.0.0",
-  "description": "App de escritorio para registrar horas de trabajo, proyectos, PRs y commits de GitHub, y generar reportes mensuales en CSV.",
-  "main": "electron/dist/main.js",
+  "description": "App web local para registrar horas de trabajo, proyectos, PRs y commits de GitHub, y generar reportes mensuales en CSV.",
   "author": "Work Tracker",
   "license": "MIT",
   "scripts": {
-    "sign": "codesign --force --deep --sign - --entitlements entitlements.mac.plist \"$(find node_modules -path '*/electron/dist/Electron.app/Contents/MacOS/Electron' -print -quit)\"",
-    "dev": "concurrently \"npm run dev:vite\" \"npm run build:electron && wait-on http://localhost:5170 && npm run dev:electron\"",
-    "dev:vite": "vite",
-    "dev:electron": "node scripts/dev-electron.js",
-    "build": "vite build && npm run build:electron",
-    "build:electron": "tsc -p tsconfig.node.json && esbuild electron/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=electron/dist/preload.js",
-    "pack:base": "vite build && npm run build:electron",
-    "build:mac": "npm run pack:base && electron-builder --mac",
-    "preview": "vite preview",
+    "dev": "concurrently -n api,web -c blue,green \"pnpm dev:server\" \"pnpm dev:web\"",
+    "dev:web": "vite",
+    "dev:server": "tsx watch --clear-screen=false server/index.ts",
+    "build": "vite build && pnpm build:server",
+    "build:server": "prisma generate && tsc -p tsconfig.server.json",
+    "start": "node server/dist/index.js",
+    "preview": "pnpm build && pnpm start",
     "test": "vitest run",
-    "test:watch": "vitest"
-  },
-  "build": {
-    "appId": "com.worktracker.app",
-    "productName": "Work Tracker",
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "dist/**/*",
-      "electron/dist/**/*",
-      "node_modules/**/*"
-    ],
-    "mac": {
-      "target": "dmg",
-      "category": "public.app-category.productivity",
-      "identity": "-",
-      "hardenedRuntime": false,
-      "entitlements": "entitlements.mac.plist",
-      "entitlementsInherit": "entitlements.mac.plist"
-    }
+    "test:watch": "vitest",
+    "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.json --noEmit",
+    "postinstall": "prisma generate",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:generate": "prisma generate",
+    "db:studio": "prisma studio",
+    "db:import-sqlite": "prisma generate && esbuild scripts/import-sqlite.ts --bundle --platform=node --format=cjs --packages=external --outfile=scripts/dist/import-sqlite.js && node scripts/dist/import-sqlite.js"
   },
   "dependencies": {
+    "@fastify/static": "^11.0.0",
     "@octokit/rest": "^20.1.1",
-    "better-sqlite3": "^11.0.2",
+    "@prisma/adapter-mariadb": "7.10.1",
+    "@prisma/client": "7.10.1",
     "date-fns": "^3.6.0",
     "dayjs": "^1.11.21",
+    "fastify": "^5.12.8",
     "lucide-react": "^1.23.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -57,14 +46,14 @@
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
+    "better-sqlite3": "^11.0.2",
     "concurrently": "^8.2.2",
-    "electron": "^31.1.0",
-    "electron-builder": "^26.15.3",
     "esbuild": "^0.28.1",
+    "prisma": "7.10.1",
     "tailwindcss": "^4.3.2",
+    "tsx": "^4.23.15",
     "typescript": "^5.5.2",
     "vite": "^5.3.2",
-    "vitest": "^2.1.9",
-    "wait-on": "^7.2.0"
+    "vitest": "^2.1.9"
   }
 }
