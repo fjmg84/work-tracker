@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import PrDescriptionModal from "./PrDescriptionModal";
 import TimerDisplay, { formatElapsed } from "./TimerDisplay";
 import { useAppStore } from "../store/appStore";
+import { api } from "../lib/api";
 
 export default function Timer() {
   const projects = useAppStore((s) => s.projects);
@@ -38,7 +39,7 @@ export default function Timer() {
 
   useEffect(() => {
     async function load() {
-      const session = await window.api.db.getActiveSession();
+      const session = await api.db.getActiveSession();
       if (session) {
         setActiveSession(session);
         if (session.project_id) setSelectedProjectId(String(session.project_id));
@@ -49,44 +50,23 @@ export default function Timer() {
     }
     load();
 
-    const handleAutoPause = () => {
-      window.api.db.getActiveSession().then((session) => {
-        if (session) {
-          setActiveSession(session);
-        }
-      });
-    };
-
-    const handleStaleDetected = (sessions: Session[]) => {
-      setStaleSessions(sessions);
-    };
-
-    const unsubAutoPause = window.api.on(
-      "session:auto-paused",
-      handleAutoPause,
-    );
-    const unsubStale = window.api.on(
-      "sessions:stale-detected",
-      handleStaleDetected,
-    );
-
-    return () => {
-      unsubAutoPause();
-      unsubStale();
-    };
+    // Sesiones abiertas hace más de 24 h (p. ej. si se olvidó parar el timer).
+    api.db.getStaleSessions().then((sessions) => {
+      if (sessions.length > 0) setStaleSessions(sessions);
+    });
   }, []);
 
   const start = async (type: "work" | "meet" = "work") => {
     if (type === "work" && !selectedProjectId) return;
     if (type === "meet" && !selectedAccountId) return;
 
-    const existing = await window.api.db.getActiveSession();
+    const existing = await api.db.getActiveSession();
     if (existing) {
       toast.error("Ya hay una sesión activa. Deténla antes de iniciar otra.");
       return;
     }
 
-    const session = await window.api.db.createSession({
+    const session = await api.db.createSession({
       project_id: type === "work" ? Number(selectedProjectId) : undefined,
       account_id: type === "meet" ? Number(selectedAccountId) : undefined,
       start_time: Date.now(),
@@ -100,7 +80,7 @@ export default function Timer() {
   const stop = async () => {
     if (!activeSession) return;
     const endTime = isPaused ? activeSession.paused_at! : Date.now();
-    const updated = await window.api.db.stopSession({
+    const updated = await api.db.stopSession({
       id: activeSession.id,
       end_time: endTime,
     });
@@ -124,19 +104,19 @@ export default function Timer() {
 
   const pause = async () => {
     if (!activeSession || isPaused) return;
-    const updated = await window.api.db.pauseSession({ id: activeSession.id });
+    const updated = await api.db.pauseSession({ id: activeSession.id });
     setActiveSession(updated);
   };
 
   const resume = async () => {
     if (!activeSession || !isPaused) return;
-    const updated = await window.api.db.resumeSession({ id: activeSession.id });
+    const updated = await api.db.resumeSession({ id: activeSession.id });
     setActiveSession(updated);
   };
 
   const closeStaleSessions = async () => {
     const ids = staleSessions.map((s) => s.id);
-    await window.api.db.closeStaleSessions({ ids });
+    await api.db.closeStaleSessions({ ids });
     setStaleSessions([]);
     bumpSessionsVersion();
     toast.success(`${ids.length} sesiones antiguas cerradas.`);

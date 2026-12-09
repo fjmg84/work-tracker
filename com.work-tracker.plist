@@ -6,22 +6,22 @@
     <string>com.work-tracker</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/Users/fjmgqba/Documents/Proyectos-Personales/work-tracker/start-service.sh</string>
+        <string>/Users/fjmgqba/Documents/PERSONAL/work-tracker/start-service.sh</string>
     </array>
     <key>RunAtLoad</key>
     <true/>
     <key>KeepAlive</key>
     <true/>
     <key>WorkingDirectory</key>
-    <string>/Users/fjmgqba/Documents/Proyectos-Personales/work-tracker</string>
+    <string>/Users/fjmgqba/Documents/PERSONAL/work-tracker</string>
     <key>StandardOutPath</key>
-    <string>/Users/fjmgqba/Documents/Proyectos-Personales/work-tracker/logs/work-tracker.log</string>
+    <string>/Users/fjmgqba/Documents/PERSONAL/work-tracker/logs/work-tracker.log</string>
     <key>StandardErrorPath</key>
-    <string>/Users/fjmgqba/Documents/Proyectos-Personales/work-tracker/logs/work-tracker-error.log</string>
+    <string>/Users/fjmgqba/Documents/PERSONAL/work-tracker/logs/work-tracker-error.log</string>
     <key>EnvironmentVariables</key>
     <dict>
         <key>PATH</key>
-        <string>/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+        <string>/Users/fjmgqba/Library/pnpm:/Users/fjmgqba/.nvm/versions/node/v24.22.1/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
     </dict>
 </dict>
 </plist>

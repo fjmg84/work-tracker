@@ -13,6 +13,7 @@ import {
   Activity as ActivityIcon,
   Sparkles,
 } from "lucide-react";
+import { api } from "../lib/api";
 
 export default function Activity() {
   const projects = useAppStore((s) => s.projects);
@@ -64,7 +65,7 @@ export default function Activity() {
       const results = await Promise.allSettled(
         projects.map(async (project) => {
           // Acción explícita del usuario: ignorar la caché del main
-          const { prs } = await window.api.github.getUserActivity({
+          const { prs } = await api.github.getUserActivity({
             accountId: project.account_id,
             repo: project.repo,
             since: start,

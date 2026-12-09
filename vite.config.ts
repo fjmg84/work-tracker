@@ -3,6 +3,8 @@ import react from "@vitejs/plugin-react";
 import path from "path";
 
 const PORT = 5170;
+// Servidor de la API (server/index.ts)
+const API_PORT = Number(process.env.PORT ?? 5171);
 
 export default defineConfig(async () => {
   // @ts-expect-error - @tailwindcss/vite is ESM-only
@@ -10,7 +12,7 @@ export default defineConfig(async () => {
   return {
     plugins: [react(), tailwindcss.default()],
     root: "src",
-    base: "./",
+    base: "/",
     build: {
       outDir: "../dist",
       emptyOutDir: true,
@@ -21,7 +23,12 @@ export default defineConfig(async () => {
       },
     },
     server: {
+      host: "127.0.0.1",
       port: PORT,
+      strictPort: true,
+      proxy: {
+        "/api": `http://127.0.0.1:${API_PORT}`,
+      },
     },
   };
 });

@@ -1,9 +1,10 @@
 import { create } from "zustand";
-import type { Account, Project } from "../types";
+import type { AccountWithTokenStatus, Project } from "../types";
+import { api } from "../lib/api";
 
 interface AppStore {
   projects: Project[];
-  accounts: Account[];
+  accounts: AccountWithTokenStatus[];
   // Se incrementa cuando cambian las sesiones (start/stop/delete/cierre de stale)
   // para que las vistas que las listan se recarguen.
   sessionsVersion: number;
@@ -17,11 +18,11 @@ export const useAppStore = create<AppStore>((set) => ({
   accounts: [],
   sessionsVersion: 0,
   loadProjects: async () => {
-    const projects = await window.api.db.listProjects();
+    const projects = await api.db.listProjects();
     set({ projects });
   },
   loadAccounts: async () => {
-    const accounts = await window.api.db.listAccounts();
+    const accounts = await api.db.listAccounts();
     set({ accounts });
   },
   bumpSessionsVersion: () =>

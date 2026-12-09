@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import {
   Language,
-  AiProviderConfig,
+  AiStatus,
   BranchInfo,
   BranchChanges,
 } from "../types";
@@ -17,6 +17,7 @@ import {
   FileText,
 } from "lucide-react";
 import { toast } from "sonner";
+import { api } from "../lib/api";
 
 interface PrDescriptionModalProps {
   isOpen: boolean;
@@ -26,14 +27,6 @@ interface PrDescriptionModalProps {
   prNumber?: number;
   notes: string;
 }
-
-const RECOMMENDED_MODELS = [
-  { id: "google/gemini-2.0-flash-001", label: "Gemini 2.0 Flash (barato)" },
-  { id: "anthropic/claude-3.5-sonnet", label: "Claude 3.5 Sonnet" },
-  { id: "openai/gpt-4o-mini", label: "GPT-4o Mini (barato)" },
-  { id: "openai/gpt-4o", label: "GPT-4o" },
-  { id: "meta-llama/llama-3.1-8b-instruct", label: "Llama 3.1 8B (gratis)" },
-];
 
 export default function PrDescriptionModal({
   isOpen,
@@ -50,10 +43,7 @@ export default function PrDescriptionModal({
   const [copied, setCopied] = useState<boolean>(false);
   const [showSettings, setShowSettings] = useState<boolean>(false);
 
-  const [aiConfig, setAiConfig] = useState<AiProviderConfig>({
-    apiKey: "",
-    model: "google/gemini-2.0-flash-001",
-  });
+  const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
   const [testingConnection, setTestingConnection] = useState<boolean>(false);
   const [connectionStatus, setConnectionStatus] = useState<
     "idle" | "success" | "error"
@@ -69,9 +59,7 @@ export default function PrDescriptionModal({
 
   useEffect(() => {
     if (isOpen) {
-      window.api.ai.getConfig().then((config) => {
-        if (config) setAiConfig(config);
-      });
+      api.ai.getStatus().then(setAiStatus);
       setDescription("");
       setError(null);
       setCopied(false);
@@ -81,7 +69,7 @@ export default function PrDescriptionModal({
 
       if (!prNumber) {
         setLoadingBranches(true);
-        window.api.github
+        api.github
           .getBranches({ accountId, repo })
           .then((list) => {
             setBranches(list);
@@ -97,7 +85,7 @@ export default function PrDescriptionModal({
     if (!selectedBranch || prNumber) return;
     setLoadingChanges(true);
     setBranchChanges(null);
-    window.api.github
+    api.github
       .getBranchChanges({ accountId, repo, branch: selectedBranch })
       .then(setBranchChanges)
       .catch(() => setBranchChanges(null))
@@ -110,7 +98,7 @@ export default function PrDescriptionModal({
     try {
       let result;
       if (prNumber) {
-        result = await window.api.ai.generatePrDescriptionFromPr({
+        result = await api.ai.generatePrDescriptionFromPr({
           accountId,
           repo,
           prNumber,
@@ -118,7 +106,7 @@ export default function PrDescriptionModal({
           language,
         });
       } else {
-        result = await window.api.ai.generatePrDescriptionFromBranch({
+        result = await api.ai.generatePrDescriptionFromBranch({
           accountId,
           repo,
           branch: selectedBranch,
@@ -141,17 +129,10 @@ export default function PrDescriptionModal({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleSaveConfig = async () => {
-    await window.api.ai.saveConfig(aiConfig);
-    toast.success("Configuración guardada");
-    setShowSettings(false);
-  };
-
   const handleTestConnection = async () => {
     setTestingConnection(true);
     setConnectionStatus("idle");
-    await handleSaveConfig();
-    const result = await window.api.ai.testConnection();
+    const result = await api.ai.testConnection();
     setConnectionStatus(result.success ? "success" : "error");
     setTestingConnection(false);
     if (!result.success) {
@@ -161,7 +142,7 @@ export default function PrDescriptionModal({
     }
   };
 
-  const hasApiKey = !!aiConfig.apiKey;
+  const hasApiKey = aiStatus?.configured ?? true;
 
   if (!isOpen) return null;
 
@@ -243,53 +224,36 @@ export default function PrDescriptionModal({
                   <ExternalLink className="w-3 h-3" />
                 </a>
               </div>
-              <div>
-                <label className="block text-sm text-text-muted-light dark:text-text-muted-dark mb-1">
-                  API Key
-                </label>
-                <input
-                  type="password"
-                  className="input"
-                  value={aiConfig.apiKey}
-                  onChange={(e) =>
-                    setAiConfig({ ...aiConfig, apiKey: e.target.value })
-                  }
-                  placeholder="sk-or-v1-..."
-                />
-              </div>
-              <div>
-                <label className="block text-sm text-text-muted-light dark:text-text-muted-dark mb-1">
-                  Modelo
-                </label>
-                <select
-                  className="input"
-                  value={aiConfig.model}
-                  onChange={(e) =>
-                    setAiConfig({ ...aiConfig, model: e.target.value })
-                  }
+              <p className="text-sm text-text-muted-light dark:text-text-muted-dark">
+                {aiStatus?.configured ? (
+                  <>
+                    API key configurada. Modelo:{" "}
+                    <code className="bg-surface-muted-light dark:bg-surface-muted-dark px-1 rounded">
+                      {aiStatus.model}
+                    </code>
+                  </>
+                ) : (
+                  "No hay API key configurada."
+                )}
+              </p>
+              <p className="text-xs text-text-muted-light dark:text-text-muted-dark">
+                Se configura en el <code>.env</code> del servidor con{" "}
+                <code>OPENROUTER_API_KEY</code> y, opcionalmente,{" "}
+                <code>OPENROUTER_MODEL</code> (ver{" "}
+                <a
+                  href="https://openrouter.ai/models"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline"
                 >
-                  {RECOMMENDED_MODELS.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-xs text-text-muted-light dark:text-text-muted-dark mt-1">
-                  O escribe un modelo personalizado de{" "}
-                  <a
-                    href="https://openrouter.ai/models"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary hover:underline"
-                  >
-                    openrouter.ai/models
-                  </a>
-                </p>
-              </div>
+                  openrouter.ai/models
+                </a>
+                ). Reinicia el servidor tras cambiarlo.
+              </p>
               <div className="flex gap-2">
                 <button
                   onClick={handleTestConnection}
-                  disabled={testingConnection || !aiConfig.apiKey}
+                  disabled={testingConnection || !aiStatus?.configured}
                   className="btn btn-secondary text-sm flex items-center gap-2"
                 >
                   {testingConnection ? (
@@ -300,12 +264,6 @@ export default function PrDescriptionModal({
                     <span className="w-2 h-2 rounded-full bg-red-500" />
                   ) : null}
                   Probar conexión
-                </button>
-                <button
-                  onClick={handleSaveConfig}
-                  className="btn btn-primary text-sm"
-                >
-                  Guardar
                 </button>
               </div>
             </div>
