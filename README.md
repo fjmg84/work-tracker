@@ -80,6 +80,37 @@ pnpm start   # http://127.0.0.1:5171
 `./start-service.sh` hace todo (MySQL, migraciones, build y arranque); sirve para lanzarlo con
 `launchd` (`com.work-tracker.plist`).
 
+### Como servicio con PM2
+
+`ecosystem.config.cjs` define la app `work-tracker` (proceso único, reinicio automático con
+backoff exponencial si MySQL aún no está listo, logs en `logs/pm2-*.log`). PM2 se instala de forma global, no
+como dependencia del proyecto:
+
+```bash
+npm install -g pm2
+```
+
+| Comando             | Qué hace                                                              |
+| ------------------- | --------------------------------------------------------------------- |
+| `pnpm pm2:start`    | MySQL + migraciones + build y arranca (o recarga) el servicio          |
+| `pnpm pm2:restart`  | Reinicia el proceso (p. ej. tras cambiar el `.env`)                    |
+| `pnpm pm2:stop`     | Lo detiene sin quitarlo de PM2                                        |
+| `pnpm pm2:delete`   | Lo quita de PM2                                                       |
+| `pnpm pm2:logs`     | Muestra los logs en vivo                                              |
+| `pnpm pm2:status`   | Estado del proceso                                                    |
+
+Para que arranque al iniciar sesión en el Mac (una sola vez):
+
+```bash
+pm2 save                # guarda la lista de procesos actual
+pm2 startup launchd     # imprime un comando con sudo: cópialo y ejecútalo
+```
+
+Para actualizar tras un `git pull`, basta con volver a ejecutar `pnpm pm2:start`.
+
+> No uses PM2 y `launchd` (`com.work-tracker.plist`) a la vez: ambos levantan el servidor en
+> el puerto 5171.
+
 ## Base de datos (MySQL + Prisma)
 
 `docker-compose.yml` crea, además de `work_tracker`, las BD `work_tracker_test` (tests) y
