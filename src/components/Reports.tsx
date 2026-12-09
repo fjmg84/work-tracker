@@ -44,8 +44,7 @@ function FilterList({
 }) {
   const rowClass =
     "flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted/60";
-  return (
-    <ScrollArea className="h-40 pr-3">
+  const list = (
       <div className="space-y-0.5">
         <Label className={rowClass} htmlFor={`${name}-all`}>
           <Checkbox
@@ -73,8 +72,9 @@ function FilterList({
           </Label>
         ))}
       </div>
-    </ScrollArea>
   );
+  // Con pocas opciones no hace falta scroll (evita un hueco vacío fijo).
+  return options.length > 5 ? <ScrollArea className="h-48 pr-3">{list}</ScrollArea> : list;
 }
 import { useReportData } from "../hooks/useReportData";
 
