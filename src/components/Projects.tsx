@@ -1,6 +1,40 @@
 import { useState } from "react";
 import { Project, ProjectInput } from "../types";
-import { Pencil, Trash2, Plus, FolderGit2 } from "lucide-react";
+import { Pencil, Plus, FolderGit2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import ConfirmDeleteButton from "./ConfirmDeleteButton";
 import { toast } from "sonner";
 import { useAppStore } from "../store/appStore";
 import { api } from "../lib/api";
@@ -56,143 +90,135 @@ export default function Projects() {
   };
 
   const remove = async (id: number) => {
-    toast("¿Eliminar este proyecto? Se borrarán también sus sesiones.", {
-      action: {
-        label: "Eliminar",
-        onClick: async () => {
-          await api.db.deleteProject(id);
-          await loadProjects();
-          toast.success("Proyecto eliminado");
-        },
-      },
-      cancel: {
-        label: "Cancelar",
-        onClick: () => {},
-      },
-    });
+    await api.db.deleteProject(id);
+    await loadProjects();
+    toast.success("Proyecto eliminado");
   };
 
+  const isEdit = !!editing?.id;
+
   return (
-    <div className="card">
-      <h3 className="text-base font-medium text-text-light dark:text-text-dark mb-3">
-        Proyectos
-      </h3>
+    <Card>
+      <CardHeader>
+        <CardTitle>Proyectos</CardTitle>
+        <CardDescription>Repositorios de GitHub a los que imputas horas.</CardDescription>
+        <CardAction>
+          <Button onClick={startNew} disabled={!accounts.length}>
+            <Plus />
+            Agregar proyecto
+          </Button>
+        </CardAction>
+      </CardHeader>
 
-      <ul className="list-none mb-3">
-        {projects.length === 0 && (
-          <li className="text-center py-8">
-            <FolderGit2 className="w-12 h-12 mx-auto text-text-muted-light dark:text-text-muted-dark mb-3" />
-            <p className="text-text-muted-light dark:text-text-muted-dark">
-              No hay proyectos registrados.
-            </p>
-          </li>
+      <CardContent>
+        {projects.length === 0 ? (
+          <Empty className="border border-dashed">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <FolderGit2 />
+              </EmptyMedia>
+              <EmptyTitle>No hay proyectos registrados</EmptyTitle>
+              <EmptyDescription>
+                {accounts.length
+                  ? "Agrega un proyecto para empezar a registrar horas."
+                  : "Primero debes agregar al menos una cuenta de GitHub."}
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <ul className="divide-y">
+            {projects.map((p) => (
+              <li
+                key={p.id}
+                className="-mx-2 flex items-center justify-between gap-3 rounded-md px-2 py-3 transition-colors hover:bg-muted/50"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{p.name}</p>
+                  <p className="truncate text-sm text-muted-foreground">
+                    <span className="font-mono">{p.repo}</span> · {p.account_label} (@
+                    {p.account_username})
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => startEdit(p)}
+                    aria-label="Editar proyecto"
+                  >
+                    <Pencil />
+                    <span className="hidden sm:inline">Editar</span>
+                  </Button>
+                  <ConfirmDeleteButton
+                    label="Eliminar proyecto"
+                    title={`¿Eliminar «${p.name}»?`}
+                    description="Se borrarán también todas sus sesiones. Esta acción no se puede deshacer."
+                    onConfirm={() => remove(p.id)}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
-        {projects.map((p) => (
-          <li
-            key={p.id}
-            className="flex justify-between items-center py-3 border-b border-border-light dark:border-border-dark last:border-b-0 hover:bg-surface-muted-light dark:hover:bg-surface-muted-dark transition-colors rounded-md px-2 -mx-2"
-          >
-            <div>
-              <strong className="text-text-light dark:text-text-dark">
-                {p.name}
-              </strong>
-              <div className="text-sm text-text-muted-light dark:text-text-muted-dark">
-                {p.repo} · {p.account_label} (@{p.account_username})
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <button
-                className="btn btn-secondary flex items-center gap-2"
-                onClick={() => startEdit(p)}
-                aria-label="Editar proyecto"
-              >
-                <Pencil className="w-4 h-4" />
-                <span className="hidden sm:inline">Editar</span>
-              </button>
-              <button
-                className="btn btn-danger flex items-center gap-2"
-                onClick={() => remove(p.id)}
-                aria-label="Eliminar proyecto"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span className="hidden sm:inline">Eliminar</span>
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
+      </CardContent>
 
-      <button
-        className="btn btn-primary flex items-center justify-center gap-2"
-        onClick={startNew}
-      >
-        <Plus className="w-4 h-4" />
-        Agregar proyecto
-      </button>
-
-      {editing && (
-        <form onSubmit={save} className="mt-3">
-          <div className="flex gap-3 mb-3 items-end">
-            <div className="flex-1">
-              <label className="block text-sm text-text-muted-light dark:text-text-muted-dark mb-1">
-                Nombre del proyecto
-              </label>
-              <input
-                className="input"
+      <Dialog open={!!editing} onOpenChange={(open) => !open && reset()}>
+        <DialogContent>
+          <form onSubmit={save} className="grid gap-4">
+            <DialogHeader>
+              <DialogTitle>{isEdit ? "Editar proyecto" : "Nuevo proyecto"}</DialogTitle>
+              <DialogDescription>
+                Asocia un repositorio a una de tus cuentas de GitHub.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-2">
+              <Label htmlFor="project-name">Nombre del proyecto</Label>
+              <Input
+                id="project-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
+                autoFocus
               />
             </div>
-            <div className="flex-1">
-              <label className="block text-sm text-text-muted-light dark:text-text-muted-dark mb-1">
-                Repositorio (organización/repo)
-              </label>
-              <input
-                className="input"
+            <div className="grid gap-2">
+              <Label htmlFor="project-repo">Repositorio (organización/repo)</Label>
+              <Input
+                id="project-repo"
+                className="font-mono"
                 value={repo}
                 onChange={(e) => setRepo(e.target.value)}
                 required
                 placeholder="octocat/Hello-World"
               />
             </div>
-          </div>
-          <div className="flex gap-3 mb-3 items-end">
-            <div className="flex-1">
-              <label className="block text-sm text-text-muted-light dark:text-text-muted-dark mb-1">
-                Cuenta de GitHub
-              </label>
-              <select
-                className="input"
-                value={accountId}
-                onChange={(e) => setAccountId(e.target.value)}
-                required
-              >
-                <option value="">Selecciona cuenta</option>
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.label} (@{a.username})
-                  </option>
-                ))}
-              </select>
+            <div className="grid gap-2">
+              <Label htmlFor="project-account">Cuenta de GitHub</Label>
+              <Select value={accountId} onValueChange={setAccountId} required>
+                <SelectTrigger id="project-account" className="w-full">
+                  <SelectValue placeholder="Selecciona cuenta" />
+                </SelectTrigger>
+                <SelectContent>
+                  {accounts.map((a) => (
+                    <SelectItem key={a.id} value={String(a.id)}>
+                      {a.label}
+                      <span className="text-muted-foreground">@{a.username}</span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-          </div>
-          <div className="flex gap-3">
-            <button type="submit" className="btn btn-primary">
-              Guardar
-            </button>
-            <button type="button" className="btn btn-secondary" onClick={reset}>
-              Cancelar
-            </button>
-          </div>
-        </form>
-      )}
-
-      {!accounts.length && (
-        <p className="text-sm text-text-muted-light dark:text-text-muted-dark mt-3">
-          Primero debes agregar al menos una cuenta de GitHub.
-        </p>
-      )}
-    </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={reset}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={!name.trim() || !repo.trim() || !accountId}>
+                Guardar
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </Card>
   );
 }
