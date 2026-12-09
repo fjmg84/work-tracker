@@ -2,7 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import ErrorBoundary from "./components/ErrorBoundary";
-import { Toaster, toast } from "sonner";
+import { toast } from "sonner";
 import "./index.css";
 
 // Errores de la API (promesas rechazadas sin catch) se muestran como toast en
@@ -18,6 +18,5 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <ErrorBoundary>
       <App />
     </ErrorBoundary>
-    <Toaster richColors position="top-right" />
   </React.StrictMode>,
 );

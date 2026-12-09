@@ -1,4 +1,13 @@
 import { Component, ReactNode } from "react";
+import { AlertTriangle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -25,19 +34,17 @@ export default class ErrorBoundary extends Component<
   render() {
     if (this.state.error) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-bg-light dark:bg-bg-dark p-5">
-          <div className="card max-w-md text-center">
-            <h2 className="text-lg font-semibold mb-2">Algo salió mal</h2>
-            <p className="text-sm text-text-muted-light dark:text-text-muted-dark mb-4">
-              {this.state.error.message}
-            </p>
-            <button
-              className="btn btn-primary"
-              onClick={() => this.setState({ error: null })}
-            >
-              Reintentar
-            </button>
-          </div>
+        <div className="flex min-h-screen items-center justify-center bg-background p-5">
+          <Card className="w-full max-w-md text-center">
+            <CardHeader>
+              <AlertTriangle className="mx-auto size-8 text-destructive" />
+              <CardTitle>Algo salió mal</CardTitle>
+              <CardDescription>{this.state.error.message}</CardDescription>
+            </CardHeader>
+            <CardFooter className="justify-center">
+              <Button onClick={() => this.setState({ error: null })}>Reintentar</Button>
+            </CardFooter>
+          </Card>
         </div>
       );
     }

@@ -1,6 +1,8 @@
 import { memo, useEffect, useState } from "react";
 import { Clock } from "lucide-react";
 import type { Session } from "../types";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 export function formatElapsed(ms: number): string {
   const totalSeconds = Math.floor(ms / 1000);
@@ -40,18 +42,27 @@ const TimerDisplay = memo(function TimerDisplay({
     return () => clearInterval(id);
   }, [session, isPaused]);
 
+  const running = session !== null && !isPaused;
+
   return (
-    <div
-      className={`text-6xl font-bold font-variant-numeric tabular-nums text-center my-6 text-text-light dark:text-text-dark ${session && !isPaused ? "animate-pulse-timer" : ""}`}
-    >
-      <div className="flex items-center justify-center gap-3">
-        <Clock className="w-8 h-8 text-primary" />
+    <div className="my-4 flex flex-col items-center gap-3 rounded-xl bg-muted/50 py-6">
+      <div
+        className="flex items-center gap-3 text-5xl font-bold tabular-nums tracking-tight sm:text-6xl"
+        aria-live="off"
+      >
+        <Clock className="size-8 text-primary" />
         {formatElapsed(elapsed)}
       </div>
-      {isPaused && (
-        <span className="mt-2 inline-block text-sm font-semibold bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 px-3 py-1 rounded-full">
-          Pausado
-        </span>
+      {session && (
+        <Badge variant={isPaused ? "warning" : "success"}>
+          <span
+            className={cn(
+              "size-1.5 rounded-full bg-current",
+              running && "animate-pulse",
+            )}
+          />
+          {isPaused ? "Pausado" : "En curso"}
+        </Badge>
       )}
     </div>
   );

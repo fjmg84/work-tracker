@@ -15,48 +15,30 @@ import {
   Moon,
   Sun,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Toaster } from "@/components/ui/sonner";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 interface Tab {
   id: string;
   label: string;
   icon: React.ReactNode;
+  render: () => React.ReactNode;
 }
 
 const TABS: Tab[] = [
-  {
-    id: "timer",
-    label: "Cronómetro",
-    icon: <TimerIcon className="w-4.5 h-4.5" />,
-  },
-  {
-    id: "projects",
-    label: "Proyectos",
-    icon: <FolderGit2 className="w-4.5 h-4.5" />,
-  },
-  {
-    id: "accounts",
-    label: "Cuentas GitHub",
-    icon: <User className="w-4.5 h-4.5" />,
-  },
-  {
-    id: "activity",
-    label: "Actividad",
-    icon: <ActivityIcon className="w-4.5 h-4.5" />,
-  },
-  {
-    id: "reports",
-    label: "Reportes",
-    icon: <BarChart3 className="w-4.5 h-4.5" />,
-  },
+  { id: "timer", label: "Cronómetro", icon: <TimerIcon />, render: () => <Timer /> },
+  { id: "projects", label: "Proyectos", icon: <FolderGit2 />, render: () => <Projects /> },
+  { id: "accounts", label: "Cuentas GitHub", icon: <User />, render: () => <Accounts /> },
+  { id: "activity", label: "Actividad", icon: <ActivityIcon />, render: () => <Activity /> },
+  { id: "reports", label: "Reportes", icon: <BarChart3 />, render: () => <Reports /> },
 ];
-
-const TAB_CONTENT: Record<string, () => React.ReactNode> = {
-  timer: () => <Timer />,
-  projects: () => <Projects />,
-  accounts: () => <Accounts />,
-  activity: () => <Activity />,
-  reports: () => <Reports />,
-};
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<string>("timer");
@@ -80,60 +62,58 @@ export default function App() {
     );
   }, [activeTab]);
 
+  const themeLabel = theme === "light" ? "Activar modo oscuro" : "Activar modo claro";
+
   return (
-    <div className="min-h-screen bg-bg-light dark:bg-bg-dark text-text-light dark:text-text-dark transition-colors">
-      <div className="max-w-4xl mx-auto p-5">
-        <div className="flex justify-between items-center mb-5">
-          <div>
-            <h1 className="text-2xl font-semibold">Work Tracker</h1>
-            <p className="text-sm text-text-muted-light dark:text-text-muted-dark">
-              Registro de horas y actividad de GitHub
-            </p>
-          </div>
-          <button
-            onClick={toggleTheme}
-            className="btn btn-ghost p-2"
-            aria-label="Toggle theme"
-          >
-            {theme === "light" ? (
-              <Moon className="w-5 h-5" />
-            ) : (
-              <Sun className="w-5 h-5" />
-            )}
-          </button>
-        </div>
+    <TooltipProvider delayDuration={300}>
+      <div className="min-h-screen bg-background text-foreground transition-colors">
+        <div className="mx-auto max-w-4xl p-5">
+          <header className="mb-5 flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight">Work Tracker</h1>
+              <p className="text-sm text-muted-foreground">
+                Registro de horas y actividad de GitHub
+              </p>
+            </div>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={themeLabel}>
+                  {theme === "light" ? <Moon /> : <Sun />}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{themeLabel}</TooltipContent>
+            </Tooltip>
+          </header>
 
-        <div
-          className="flex gap-2 mb-5 border-b border-border-light dark:border-border-dark pb-2"
-          role="tablist"
-        >
-          {TABS.map((tab) => (
-            <button
-              key={tab.id}
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              className={`flex items-center gap-2 px-4 py-2 rounded-t-md text-sm transition-colors ${
-                activeTab === tab.id
-                  ? "bg-surface-muted-light dark:bg-surface-muted-dark text-primary font-medium border-b-2 border-primary"
-                  : "text-text-muted-light dark:text-text-muted-dark hover:text-text-light dark:hover:text-text-dark border-b-2 border-transparent"
-              }`}
-              onClick={() => setActiveTab(tab.id)}
-            >
-              {tab.icon}
-              {tab.label}
-            </button>
-          ))}
-        </div>
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="gap-5">
+            <TabsList className="h-10 w-full">
+              {TABS.map((tab) => (
+                <TabsTrigger
+                  key={tab.id}
+                  value={tab.id}
+                  className="data-[state=active]:bg-card"
+                  aria-label={tab.label}
+                >
+                  {tab.icon}
+                  <span className="hidden sm:inline">{tab.label}</span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
 
-        {TABS.filter((tab) => visitedTabs.has(tab.id)).map((tab) => (
-          <div
-            key={tab.id}
-            className={activeTab === tab.id ? "animate-fade-in" : "hidden"}
-          >
-            {TAB_CONTENT[tab.id]()}
-          </div>
-        ))}
+            {TABS.filter((tab) => visitedTabs.has(tab.id)).map((tab) => (
+              <TabsContent
+                key={tab.id}
+                value={tab.id}
+                forceMount
+                className="data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:slide-in-from-bottom-2 data-[state=inactive]:hidden"
+              >
+                {tab.render()}
+              </TabsContent>
+            ))}
+          </Tabs>
+        </div>
       </div>
-    </div>
+      <Toaster richColors position="top-right" theme={theme} />
+    </TooltipProvider>
   );
 }

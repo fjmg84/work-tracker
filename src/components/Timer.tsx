@@ -6,9 +6,37 @@ import {
   Pause,
   RotateCcw,
   Clock,
-  AlertCircle,
+  AlertTriangle,
   Video,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { toast } from "sonner";
 import PrDescriptionModal from "./PrDescriptionModal";
 import TimerDisplay, { formatElapsed } from "./TimerDisplay";
@@ -122,217 +150,204 @@ export default function Timer() {
     toast.success(`${ids.length} sesiones antiguas cerradas.`);
   };
 
-  if (loading) return <div className="card">Cargando...</div>;
+  if (loading) {
+    return (
+      <Card>
+        <CardHeader>
+          <Skeleton className="h-5 w-32" />
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="mx-auto h-16 w-72" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!projects.length && !accounts.length) {
+    return (
+      <Card>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Clock />
+            </EmptyMedia>
+            <EmptyTitle>Todavía no hay nada que medir</EmptyTitle>
+            <EmptyDescription>
+              Crea al menos un proyecto o una cuenta de GitHub para empezar.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </Card>
+    );
+  }
+
+  const canStart =
+    (sessionType === "work" && !!selectedProjectId) ||
+    (sessionType === "meet" && !!selectedAccountId);
 
   return (
-    <div className="card">
-      <h3 className="text-base font-medium text-text-light dark:text-text-dark mb-3">
-        Cronómetro
-      </h3>
+    <Card>
+      <CardHeader>
+        <CardTitle>Cronómetro</CardTitle>
+        <CardDescription>
+          {activeSession
+            ? "Hay una sesión en curso."
+            : "Elige el tipo de sesión y empieza a registrar tiempo."}
+        </CardDescription>
+      </CardHeader>
 
-      {staleSessions.length > 0 && (
-        <div className="bg-amber-100 dark:bg-amber-900/30 border border-amber-400 dark:border-amber-600 rounded-lg p-3 mb-4 flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-            <p className="text-amber-800 dark:text-amber-200 text-sm">
-              Se detectaron {staleSessions.length} sesiones activas de hace más
-              de 24 horas.
-            </p>
-          </div>
-          <button
-            className="btn btn-primary text-sm py-2 px-4"
-            onClick={closeStaleSessions}
-          >
-            Cerrar sesiones antiguas
-          </button>
-        </div>
-      )}
+      <CardContent className="space-y-4">
+        {staleSessions.length > 0 && (
+          <Alert variant="warning">
+            <AlertTriangle />
+            <AlertTitle>Sesiones olvidadas</AlertTitle>
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+              <span>
+                Se detectaron {staleSessions.length} sesiones activas de hace
+                más de 24 horas.
+              </span>
+              <Button size="sm" onClick={closeStaleSessions}>
+                Cerrar sesiones antiguas
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
 
-      {!activeSession && (
-        <div className="flex gap-2 mb-3">
-          <button
-            className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${
-              sessionType === "work"
-                ? "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-300 dark:border-blue-700"
-                : "bg-surface-muted-light dark:bg-surface-muted-dark text-text-muted-light dark:text-text-muted-dark border border-border-light dark:border-border-dark"
-            }`}
-            onClick={() => setSessionType("work")}
+        {!activeSession && (
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            className="w-full"
+            value={sessionType}
+            onValueChange={(v) => v && setSessionType(v as "work" | "meet")}
+            aria-label="Tipo de sesión"
           >
-            <Clock className="w-4 h-4 inline mr-1" />
-            Trabajo
-          </button>
-          <button
-            className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${
-              sessionType === "meet"
-                ? "bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 border border-purple-300 dark:border-purple-700"
-                : "bg-surface-muted-light dark:bg-surface-muted-dark text-text-muted-light dark:text-text-muted-dark border border-border-light dark:border-border-dark"
-            }`}
-            onClick={() => setSessionType("meet")}
-          >
-            <Video className="w-4 h-4 inline mr-1" />
-            Meet
-          </button>
-        </div>
-      )}
-
-      {!activeSession && sessionType === "work" && (
-        <div className="flex gap-3 mb-3 items-end">
-          <div className="flex-1">
-            <label className="block text-sm text-text-muted-light dark:text-text-muted-dark mb-1">
-              Proyecto
-            </label>
-            <select
-              className="input"
-              value={selectedProjectId}
-              onChange={(e) => setSelectedProjectId(e.target.value)}
+            <ToggleGroupItem
+              value="work"
+              className="flex-1 data-[state=on]:bg-primary/10 data-[state=on]:text-primary"
             >
-              <option value="">Selecciona un proyecto</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.account_label})
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      )}
-
-      {!activeSession && sessionType === "meet" && (
-        <div className="flex gap-3 mb-3 items-end">
-          <div className="flex-1">
-            <label className="block text-sm text-text-muted-light dark:text-text-muted-dark mb-1">
-              Empresa (opcional)
-            </label>
-            <select
-              className="input"
-              value={selectedAccountId}
-              onChange={(e) => setSelectedAccountId(e.target.value)}
+              <Clock />
+              Trabajo
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="meet"
+              className="flex-1 data-[state=on]:bg-meet/10 data-[state=on]:text-meet"
             >
-              <option value="">Sin empresa</option>
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      )}
+              <Video />
+              Meet
+            </ToggleGroupItem>
+          </ToggleGroup>
+        )}
 
-      <div className="flex gap-3 mb-3 items-end">
-        <div className="flex-1">
-          <label className="block text-sm text-text-muted-light dark:text-text-muted-dark mb-1">
-            Notas (opcional)
-          </label>
-          <input
-            type="text"
-            className="input"
+        {!activeSession && sessionType === "work" && (
+          <div className="grid gap-2">
+            <Label htmlFor="timer-project">Proyecto</Label>
+            <Select value={selectedProjectId} onValueChange={setSelectedProjectId}>
+              <SelectTrigger id="timer-project" className="w-full">
+                <SelectValue placeholder="Selecciona un proyecto" />
+              </SelectTrigger>
+              <SelectContent>
+                {projects.map((p) => (
+                  <SelectItem key={p.id} value={String(p.id)}>
+                    {p.name}
+                    <span className="text-muted-foreground">{p.account_label}</span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
+        {!activeSession && sessionType === "meet" && (
+          <div className="grid gap-2">
+            <Label htmlFor="timer-account">Empresa</Label>
+            <Select value={selectedAccountId} onValueChange={setSelectedAccountId}>
+              <SelectTrigger id="timer-account" className="w-full">
+                <SelectValue placeholder="Selecciona una empresa" />
+              </SelectTrigger>
+              <SelectContent>
+                {accounts.map((a) => (
+                  <SelectItem key={a.id} value={String(a.id)}>
+                    {a.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
+        <div className="grid gap-2">
+          <Label htmlFor="timer-notes">
+            Notas <span className="font-normal text-muted-foreground">(opcional)</span>
+          </Label>
+          <Input
+            id="timer-notes"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder={sessionType === "meet" ? "Tema de la reunión..." : "Qué estás haciendo..."}
+            placeholder={
+              sessionType === "meet" ? "Tema de la reunión..." : "Qué estás haciendo..."
+            }
             disabled={!!activeSession}
           />
         </div>
-      </div>
 
-      <TimerDisplay session={activeSession} />
+        <TimerDisplay session={activeSession} />
 
-      {activeSession && (
-        <div className="mb-3 text-center">
-          <span
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium ${
-              activeSessionType === "meet"
-                ? "bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300"
-                : "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300"
-            }`}
-          >
-            {activeSessionType === "meet" ? (
-              <>
-                <Video className="w-3 h-3" />
-                Meet
-              </>
-            ) : (
-              <>
-                <Clock className="w-3 h-3" />
-                Trabajo
-              </>
-            )}
-          </span>
-        </div>
-      )}
-
-      <div className="flex gap-3 justify-center">
-        {!activeSession && (
-          <button
-            className="btn btn-primary min-w-[120px] text-base py-3 px-5 flex items-center justify-center gap-2"
-            onClick={() => start(sessionType)}
-            disabled={
-              (sessionType === "work" && !selectedProjectId) ||
-              (sessionType === "meet" && !selectedAccountId)
-            }
-          >
-            {sessionType === "meet" ? (
-              <>
-                <Video className="w-4 h-4" />
-                Iniciar Meet
-              </>
-            ) : (
-              <>
-                <Play className="w-4 h-4" />
-                Iniciar
-              </>
-            )}
-          </button>
+        {activeSession && (
+          <div className="flex justify-center">
+            <Badge variant={activeSessionType === "meet" ? "meet" : "work"}>
+              {activeSessionType === "meet" ? <Video /> : <Clock />}
+              {activeSessionType === "meet" ? "Meet" : "Trabajo"}
+            </Badge>
+          </div>
         )}
-        <button
-          className="btn btn-danger min-w-[120px] text-base py-3 px-5 flex items-center justify-center gap-2"
-          onClick={stop}
-          disabled={!activeSession}
-        >
-          <Square className="w-4 h-4" />
-          Detener
-        </button>
-        {activeSession && !isPaused && (
-          <button
-            className="btn btn-secondary min-w-[120px] text-base py-3 px-5 flex items-center justify-center gap-2"
-            onClick={pause}
-          >
-            <Pause className="w-4 h-4" />
-            Pausar
-          </button>
-        )}
-        {activeSession && isPaused && (
-          <button
-            className="btn btn-primary min-w-[120px] text-base py-3 px-5 flex items-center justify-center gap-2"
-            onClick={resume}
-          >
-            <RotateCcw className="w-4 h-4" />
-            Reanudar
-          </button>
-        )}
-      </div>
 
-      {activeSession && (
-        <p className="text-sm text-text-muted-light dark:text-text-muted-dark mt-3 text-center">
-          Sesión activa desde{" "}
-          {new Date(activeSession.start_time).toLocaleString("es-ES")}
-          {activeSession.total_paused_ms > 0 && (
-            <span>
-              {" "}
-              · Pausado {formatElapsed(activeSession.total_paused_ms)} en total
-            </span>
+        <div className="flex flex-wrap justify-center gap-3">
+          {!activeSession && (
+            <Button size="lg" className="min-w-32" onClick={() => start(sessionType)} disabled={!canStart}>
+              {sessionType === "meet" ? <Video /> : <Play />}
+              {sessionType === "meet" ? "Iniciar Meet" : "Iniciar"}
+            </Button>
           )}
-        </p>
-      )}
-
-      {!projects.length && !accounts.length && (
-        <div className="text-center py-8 mt-3">
-          <Clock className="w-12 h-12 mx-auto text-text-muted-light dark:text-text-muted-dark mb-3" />
-          <p className="text-text-muted-light dark:text-text-muted-dark">
-            Crea al menos un proyecto o una cuenta de GitHub para empezar.
-          </p>
+          {activeSession && !isPaused && (
+            <Button size="lg" variant="secondary" className="min-w-32" onClick={pause}>
+              <Pause />
+              Pausar
+            </Button>
+          )}
+          {activeSession && isPaused && (
+            <Button size="lg" className="min-w-32" onClick={resume}>
+              <RotateCcw />
+              Reanudar
+            </Button>
+          )}
+          <Button
+            size="lg"
+            variant="destructive"
+            className="min-w-32"
+            onClick={stop}
+            disabled={!activeSession}
+          >
+            <Square />
+            Detener
+          </Button>
         </div>
-      )}
+
+        {activeSession && (
+          <p className="text-center text-sm text-muted-foreground">
+            Sesión activa desde{" "}
+            {new Date(activeSession.start_time).toLocaleString("es-ES")}
+            {activeSession.total_paused_ms > 0 && (
+              <span>
+                {" "}
+                · Pausado {formatElapsed(activeSession.total_paused_ms)} en total
+              </span>
+            )}
+          </p>
+        )}
+      </CardContent>
 
       {showPrModal && stoppedSession && (
         <PrDescriptionModal
@@ -351,6 +366,6 @@ export default function Timer() {
           notes={stoppedSession.notes}
         />
       )}
-    </div>
+    </Card>
   );
 }

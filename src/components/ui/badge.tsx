@@ -17,6 +17,12 @@ const badgeVariants = cva(
           "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         link: "text-primary underline-offset-4 [a&]:hover:underline",
+        // Variantes del dominio: tipo de sesión y estado de PR/token
+        work: "bg-primary/10 text-primary dark:bg-primary/20",
+        meet: "bg-meet/10 text-meet dark:bg-meet/20",
+        success: "bg-success/10 text-success dark:bg-success/20",
+        warning: "bg-warning/15 text-warning dark:bg-warning/20",
+        muted: "bg-muted text-muted-foreground",
       },
     },
     defaultVariants: {
