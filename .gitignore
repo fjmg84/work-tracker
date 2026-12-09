@@ -20,8 +20,6 @@ work-tracker-video/
 logs/
 
 skills-lock.json
-start-service.sh
 videos/
 .env
 server/generated/
-scripts/dist/

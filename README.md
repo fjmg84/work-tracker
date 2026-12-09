@@ -77,9 +77,6 @@ pnpm build   # frontend en dist/ y servidor en server/dist/
 pnpm start   # http://127.0.0.1:5171
 ```
 
-`./start-service.sh` hace todo (MySQL, migraciones, build y arranque); sirve para lanzarlo con
-`launchd` (`com.work-tracker.plist`).
-
 ### Como servicio con PM2
 
 `ecosystem.config.cjs` define la app `work-tracker` (proceso único, reinicio automático con
@@ -108,9 +105,6 @@ pm2 startup launchd     # imprime un comando con sudo: cópialo y ejecútalo
 
 Para actualizar tras un `git pull`, basta con volver a ejecutar `pnpm pm2:start`.
 
-> No uses PM2 y `launchd` (`com.work-tracker.plist`) a la vez: ambos levantan el servidor en
-> el puerto 5171.
-
 ## Base de datos (MySQL + Prisma)
 
 `docker-compose.yml` crea, además de `work_tracker`, las BD `work_tracker_test` (tests) y
@@ -122,15 +116,6 @@ Para actualizar tras un `git pull`, basta con volver a ejecutar `pnpm pm2:start`
 | `pnpm db:migrate`                            | Aplica las migraciones pendientes                    |
 | `pnpm db:migrate:dev`                        | Crea una migración nueva tras cambiar `schema.prisma` |
 | `pnpm db:studio`                             | Abre Prisma Studio                                   |
-| `pnpm db:import-sqlite [ruta.db] [--force]`  | Importa los datos de la antigua BD SQLite            |
-
-### Migrar los datos desde SQLite
-
-La versión de escritorio (Electron) usaba SQLite
-(`~/Library/Application Support/work-tracker/work-tracker.db`). `pnpm db:import-sqlite` la abre en
-solo lectura (tras guardar una copia `.bak-<fecha>`), copia cuentas, proyectos y sesiones
-conservando los ids y compara conteos y sumas de timestamps entre origen y destino. Se niega a
-importar sobre una BD con datos salvo con `--force`.
 
 ## Tests
 
@@ -151,12 +136,11 @@ work-tracker/
 │   ├── routes/          # Handlers de cada ruta + validación
 │   ├── services/        # GitHub (Octokit) y tokens
 │   ├── ai.ts            # Descripciones de PR con OpenRouter
-│   ├── db/              # Cliente Prisma, queries e importación desde SQLite
+│   ├── db/              # Cliente Prisma y queries
 │   └── shared/contract.ts  # Tipos y rutas compartidos con el frontend
 ├── src/                 # Frontend React
 ├── prisma/              # schema.prisma y migraciones
 ├── docker/              # Init del contenedor MySQL
-├── scripts/             # import-sqlite.ts
 └── docker-compose.yml
 ```
 

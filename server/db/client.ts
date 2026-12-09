@@ -1,5 +1,4 @@
-// Fábrica del cliente Prisma. Sin dependencias de Electron para poder
-// reutilizarla en tests y en scripts de Node.
+// Fábrica del cliente Prisma, compartida por el servidor y los tests.
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "../generated/prisma/client";
 

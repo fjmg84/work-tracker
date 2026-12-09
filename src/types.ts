@@ -3,13 +3,13 @@ export * from "../server/shared/contract";
 
 import type {
   Account,
+  Commit,
   Project,
   PullRequest,
   Session,
 } from "../server/shared/contract";
-import type { Commit } from "../server/shared/contract";
 
-// Tipos exclusivos del renderer
+// Tipos exclusivos del frontend
 export interface ReportData {
   month: number;
   year: number;

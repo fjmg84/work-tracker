@@ -6,9 +6,9 @@ import type { Prisma } from "../generated/prisma/client";
 // Mapeo
 // ============================================================
 
-// Los timestamps se guardan como BIGINT (Prisma → bigint); el contrato IPC y
-// el renderer trabajan con number (epoch ms, cabe sin pérdida en un double).
-export interface SessionRow {
+// Los timestamps se guardan como BIGINT (Prisma → bigint); el contrato de la API y
+// el frontend trabajan con number (epoch ms, cabe sin pérdida en un double).
+interface SessionRow {
   id: number;
   project_id: number | null;
   start_time: number;
@@ -23,7 +23,7 @@ export interface SessionRow {
 const toNumber = (value: bigint | null): number | null =>
   value === null ? null : Number(value);
 
-export function toSession(row: SessionRecord): SessionRow {
+function toSession(row: SessionRecord): SessionRow {
   return {
     ...row,
     start_time: Number(row.start_time),

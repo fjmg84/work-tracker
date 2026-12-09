@@ -24,12 +24,6 @@ export function githubTokenEnvVar(username: string): string {
   return `GITHUB_TOKEN_${username.toUpperCase().replace(/[^A-Z0-9]/g, "_")}`;
 }
 
-export interface AccountWithProject extends Account {
-  account_id?: number;
-  account_label?: string;
-  account_username?: string;
-}
-
 export interface Project {
   id: number;
   name: string;

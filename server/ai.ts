@@ -54,7 +54,7 @@ interface AiProviderConfig {
 }
 
 // La configuración vive en el .env: OPENROUTER_API_KEY y OPENROUTER_MODEL.
-export function loadAiConfig(): AiProviderConfig | null {
+function loadAiConfig(): AiProviderConfig | null {
   const apiKey = process.env.OPENROUTER_API_KEY?.trim();
   if (!apiKey) return null;
   return { apiKey, model: process.env.OPENROUTER_MODEL?.trim() || DEFAULT_MODEL };

@@ -27,8 +27,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
     "db:generate": "prisma generate",
-    "db:studio": "prisma studio",
-    "db:import-sqlite": "prisma generate && esbuild scripts/import-sqlite.ts --bundle --platform=node --format=cjs --packages=external --outfile=scripts/dist/import-sqlite.js && node scripts/dist/import-sqlite.js"
+    "db:studio": "prisma studio"
   },
   "dependencies": {
     "@fastify/static": "^11.0.0",
@@ -37,8 +36,6 @@
     "@prisma/client": "7.10.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "cmdk": "^1.1.1",
-    "date-fns": "^3.6.0",
     "dayjs": "^1.11.21",
     "fastify": "^5.12.8",
     "lucide-react": "^1.23.0",
@@ -48,19 +45,15 @@
     "react-dom": "^18.3.1",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.7.3",
-    "ui-ux-pro-max-cli": "^2.10.1",
     "zustand": "^5.0.14"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.2",
-    "@types/better-sqlite3": "^7.6.11",
     "@types/node": "^20.14.9",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
-    "better-sqlite3": "^11.0.2",
     "concurrently": "^8.2.2",
-    "esbuild": "^0.28.1",
     "prisma": "7.10.1",
     "tailwindcss": "^4.3.2",
     "tsx": "^4.23.15",
