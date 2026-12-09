@@ -1,12 +1,81 @@
-import {
-  Download,
-  RefreshCw,
-  Clock,
-  Briefcase,
-  Building2,
-} from "lucide-react";
+import { Download, RefreshCw, Clock, Briefcase, Building2 } from "lucide-react";
 import Summary from "./Summary";
 import WeekView from "./WeekView";
+import DateRangePicker from "./reports/DateRangePicker";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+
+interface FilterOption {
+  id: number;
+  label: string;
+  hint?: string;
+}
+
+/** Lista de checkboxes con opción "Todos" (= sin filtro). */
+function FilterList({
+  name,
+  allLabel,
+  options,
+  selected,
+  onChange,
+}: {
+  name: string;
+  allLabel: string;
+  options: FilterOption[];
+  selected: number[];
+  onChange: (updater: (prev: number[]) => number[]) => void;
+}) {
+  const rowClass =
+    "flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted/60";
+  return (
+    <ScrollArea className="h-40 pr-3">
+      <div className="space-y-0.5">
+        <Label className={rowClass} htmlFor={`${name}-all`}>
+          <Checkbox
+            id={`${name}-all`}
+            checked={selected.length === 0}
+            onCheckedChange={() => onChange(() => [])}
+          />
+          <span className="font-medium">{allLabel}</span>
+        </Label>
+        {options.map((o) => (
+          <Label key={o.id} className={rowClass} htmlFor={`${name}-${o.id}`}>
+            <Checkbox
+              id={`${name}-${o.id}`}
+              checked={selected.includes(o.id)}
+              onCheckedChange={() =>
+                onChange((prev) =>
+                  prev.includes(o.id) ? prev.filter((id) => id !== o.id) : [...prev, o.id],
+                )
+              }
+            />
+            <span className="truncate font-normal">{o.label}</span>
+            {o.hint && (
+              <span className="ml-auto text-xs font-normal text-muted-foreground">{o.hint}</span>
+            )}
+          </Label>
+        ))}
+      </div>
+    </ScrollArea>
+  );
+}
 import { useReportData } from "../hooks/useReportData";
 
 export default function Reports() {
@@ -27,194 +96,125 @@ export default function Reports() {
     sessionsByWeekAggregated,
     loadingActivity,
     hasSessions,
-    isRangeValid,
     projects,
     exportCsv,
-    handleApplyRange,
     forceRefresh,
   } = useReportData();
 
   return (
     <div className="space-y-4">
-      <div className="card">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-text-light dark:text-text-dark" />
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-2">
-              <input
-                type="date"
-                className="date-input"
-                value={dateFrom}
-                onChange={(e) => setDateFrom(e.target.value)}
-              />
-              <span className="text-text-muted-light dark:text-text-muted-dark text-sm">
-                -
-              </span>
-              <input
-                type="date"
-                className="date-input"
-                value={dateTo}
-                onChange={(e) => setDateTo(e.target.value)}
-              />
-              <button
-                className="btn btn-primary flex items-center gap-2"
-                onClick={handleApplyRange}
-                disabled={!isRangeValid}
-              >
-                Aplicar
-              </button>
-            </div>
-
-            <>
-              <div className="h-6 w-px bg-border-light dark:bg-border-dark" />
-              <button
-                className="btn btn-primary flex items-center gap-2"
-                onClick={exportCsv}
-                disabled={!hasSessions && projects.length === 0}
-              >
-                <Download className="w-4 h-4" />
-                CSV
-              </button>
-              <button
-                className="btn btn-secondary p-2"
-                onClick={forceRefresh}
-                disabled={projects.length === 0 || loadingActivity}
-                title="Actualizar actividad de GitHub"
-                aria-label="Actualizar actividad de GitHub"
-              >
-                <RefreshCw
-                  className={`w-4 h-4 ${loadingActivity ? "animate-spin" : ""}`}
-                />
-              </button>
-            </>
+      <Card>
+        <CardHeader className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1.5">
+            <CardTitle>Reportes</CardTitle>
+            <CardDescription>Horas registradas y actividad de GitHub por rango.</CardDescription>
           </div>
-        </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <DateRangePicker
+              from={dateFrom}
+              to={dateTo}
+              onApply={(from, to) => {
+                setDateFrom(from);
+                setDateTo(to);
+              }}
+            />
+            <Separator orientation="vertical" className="h-6" />
+            <Button onClick={exportCsv} disabled={!hasSessions && projects.length === 0}>
+              <Download />
+              CSV
+            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={forceRefresh}
+                  disabled={projects.length === 0 || loadingActivity}
+                  aria-label="Actualizar actividad de GitHub"
+                >
+                  <RefreshCw className={loadingActivity ? "animate-spin" : undefined} />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Actualizar actividad de GitHub</TooltipContent>
+            </Tooltip>
+          </div>
+        </CardHeader>
 
-        <div className="tabs mb-4">
-          <button
-            className={`tab ${filterTab === "work" ? "tab-active" : "tab-inactive"}`}
-            onClick={() => setFilterTab("work")}
+        <CardContent>
+          <Tabs
+            value={filterTab}
+            onValueChange={(v) => setFilterTab(v as "work" | "meet")}
           >
-            <Briefcase className="w-4 h-4" />
-            Proyectos
-            {selectedProjects.length > 0 && (
-              <span className="ml-1 px-1.5 py-0.5 rounded-full bg-primary text-white text-[10px] font-bold">
-                {selectedProjects.length}
-              </span>
-            )}
-          </button>
-          {activeAccounts.length > 0 && (
-            <button
-              className={`tab ${filterTab === "meet" ? "tab-active" : "tab-inactive"}`}
-              onClick={() => setFilterTab("meet")}
-            >
-              <Building2 className="w-4 h-4" />
-              Empresas
-              {selectedAccounts.length > 0 && (
-                <span className="ml-1 px-1.5 py-0.5 rounded-full bg-purple-500 text-white text-[10px] font-bold">
-                  {selectedAccounts.length}
-                </span>
+            <TabsList className="w-full">
+              <TabsTrigger value="work" className="data-[state=active]:bg-card">
+                <Briefcase />
+                Proyectos
+                {selectedProjects.length > 0 && (
+                  <Badge className="h-5 min-w-5 px-1.5 tabular-nums">
+                    {selectedProjects.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
+              {activeAccounts.length > 0 && (
+                <TabsTrigger value="meet" className="data-[state=active]:bg-card">
+                  <Building2 />
+                  Empresas
+                  {selectedAccounts.length > 0 && (
+                    <Badge className="h-5 min-w-5 bg-meet px-1.5 text-meet-foreground tabular-nums">
+                      {selectedAccounts.length}
+                    </Badge>
+                  )}
+                </TabsTrigger>
               )}
-            </button>
-          )}
-        </div>
-
-        {filterTab === "work" && (
-          <div className="space-y-1 max-h-40 overflow-y-auto">
-            <label className="flex items-center gap-2.5 cursor-pointer py-1 px-2 rounded hover:bg-surface-muted-light dark:hover:bg-surface-muted-dark transition-colors">
-              <input
-                type="checkbox"
-                className="accent-primary"
-                checked={selectedProjects.length === 0}
-                onChange={() => setSelectedProjects([])}
+            </TabsList>
+            <TabsContent value="work" className="pt-2">
+              <FilterList
+                name="project"
+                allLabel="Todos los proyectos"
+                options={activeProjects.map((p) => ({
+                  id: p.id,
+                  label: p.name,
+                  hint: p.account_label,
+                }))}
+                selected={selectedProjects}
+                onChange={setSelectedProjects}
               />
-              <span className="text-sm text-text-light dark:text-text-dark">
-                Todos los proyectos
-              </span>
-            </label>
-            {activeProjects.map((p) => (
-              <label
-                key={p.id}
-                className="flex items-center gap-2.5 cursor-pointer py-1 px-2 rounded hover:bg-surface-muted-light dark:hover:bg-surface-muted-dark transition-colors"
-              >
-                <input
-                  type="checkbox"
-                  className="accent-primary"
-                  checked={selectedProjects.includes(p.id)}
-                  onChange={() =>
-                    setSelectedProjects((prev) =>
-                      prev.includes(p.id)
-                        ? prev.filter((id) => id !== p.id)
-                        : [...prev, p.id],
-                    )
-                  }
+            </TabsContent>
+            {activeAccounts.length > 0 && (
+              <TabsContent value="meet" className="pt-2">
+                <FilterList
+                  name="account"
+                  allLabel="Todas las empresas"
+                  options={activeAccounts.map((a) => ({ id: a.id, label: a.label }))}
+                  selected={selectedAccounts}
+                  onChange={setSelectedAccounts}
                 />
-                <span className="text-sm text-text-light dark:text-text-dark truncate">
-                  {p.name}
-                </span>
-                <span className="text-xs text-text-muted-light dark:text-text-muted-dark ml-auto">
-                  {p.account_label}
-                </span>
-              </label>
-            ))}
-          </div>
-        )}
-
-        {filterTab === "meet" && activeAccounts.length > 0 && (
-          <div className="space-y-1 max-h-40 overflow-y-auto">
-            <label className="flex items-center gap-2.5 cursor-pointer py-1 px-2 rounded hover:bg-surface-muted-light dark:hover:bg-surface-muted-dark transition-colors">
-              <input
-                type="checkbox"
-                className="accent-purple-500"
-                checked={selectedAccounts.length === 0}
-                onChange={() => setSelectedAccounts([])}
-              />
-              <span className="text-sm text-text-light dark:text-text-dark">
-                Todas las empresas
-              </span>
-            </label>
-            {activeAccounts.map((a) => (
-              <label
-                key={a.id}
-                className="flex items-center gap-2.5 cursor-pointer py-1 px-2 rounded hover:bg-surface-muted-light dark:hover:bg-surface-muted-dark transition-colors"
-              >
-                <input
-                  type="checkbox"
-                  className="accent-purple-500"
-                  checked={selectedAccounts.includes(a.id)}
-                  onChange={() =>
-                    setSelectedAccounts((prev) =>
-                      prev.includes(a.id)
-                        ? prev.filter((id) => id !== a.id)
-                        : [...prev, a.id],
-                    )
-                  }
-                />
-                <span className="text-sm text-text-light dark:text-text-dark">
-                  {a.label}
-                </span>
-              </label>
-            ))}
-          </div>
-        )}
-      </div>
+              </TabsContent>
+            )}
+          </Tabs>
+        </CardContent>
+      </Card>
 
       {loadingActivity && (
-        <div className="card flex items-center gap-2 text-sm text-text-muted-light dark:text-text-muted-dark">
-          <RefreshCw className="w-4 h-4 animate-spin" />
+        <p className="flex items-center gap-2 px-1 text-sm text-muted-foreground" aria-live="polite">
+          <RefreshCw className="size-4 animate-spin" />
           Cargando actividad de GitHub...
-        </div>
+        </p>
       )}
 
       <Summary summary={summary} />
 
-      <div className="card">
-        <h3 className="text-sm font-medium text-text-light dark:text-text-dark mb-3 flex items-center gap-2">
-          <Clock className="w-4 h-4" />
-          Sesiones del mes
-        </h3>
-        <WeekView data={sessionsByWeekAggregated} hasSessions={hasSessions} />
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Clock className="size-4" />
+            Sesiones del periodo
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <WeekView data={sessionsByWeekAggregated} hasSessions={hasSessions} />
+        </CardContent>
+      </Card>
     </div>
   );
 }

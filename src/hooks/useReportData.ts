@@ -54,7 +54,7 @@ export function useReportData() {
 
   useEffect(() => {
     getListSession();
-  }, [sessionsVersion]);
+  }, [sessionsVersion, dateFrom, dateTo]);
 
   const getListSession = () => {
     api.db
