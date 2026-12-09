@@ -6,7 +6,6 @@ import {
   BranchChanges,
 } from "../types";
 import {
-  X,
   Copy,
   Check,
   Loader2,
@@ -15,7 +14,38 @@ import {
   ExternalLink,
   GitBranch,
   FileText,
+  Sparkles,
+  RefreshCw,
+  ChevronDown,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 import { api } from "../lib/api";
 
@@ -144,248 +174,209 @@ export default function PrDescriptionModal({
 
   const hasApiKey = aiStatus?.configured ?? true;
 
-  if (!isOpen) return null;
+  const code = "rounded bg-muted px-1 py-0.5 font-mono text-xs";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="bg-surface-light dark:bg-surface-dark rounded-lg shadow-xl w-full max-w-2xl max-h-[80vh] flex flex-col border border-border-light dark:border-border-dark">
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-border-light dark:border-border-dark">
-          <h2 className="text-lg font-semibold text-text-light dark:text-text-dark">
-            Generar Descripción de PR
-          </h2>
-          <button
-            onClick={onClose}
-            className="btn btn-ghost p-1"
-            aria-label="Cerrar"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="flex max-h-[85vh] flex-col gap-0 p-0 sm:max-w-2xl">
+        <DialogHeader className="border-b p-5">
+          <DialogTitle className="flex items-center gap-2">
+            <Sparkles className="size-4 text-primary" />
+            Generar descripción de PR
+          </DialogTitle>
+          <DialogDescription>
+            <span className="font-mono">{repo}</span>
+            {prNumber ? ` · PR #${prNumber}` : " · desde una rama"}
+          </DialogDescription>
+        </DialogHeader>
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {/* Language selector + Settings toggle */}
-          <div className="flex items-center gap-3">
-            <label className="text-sm text-text-muted-light dark:text-text-muted-dark">
-              Idioma:
-            </label>
-            <div className="flex rounded-md border border-border-light dark:border-border-dark overflow-hidden">
-              <button
-                className={`px-3 py-1.5 text-sm transition-colors ${
-                  language === "es"
-                    ? "bg-primary text-white"
-                    : "bg-surface-light dark:bg-surface-dark text-text-light dark:text-text-dark hover:bg-surface-muted-light dark:hover:bg-surface-muted-dark"
-                }`}
-                onClick={() => setLanguage("es")}
+        <div className="flex-1 space-y-4 overflow-y-auto p-5">
+          <Collapsible open={showSettings} onOpenChange={setShowSettings}>
+            <div className="flex items-center gap-3">
+              <Label id="pr-language">Idioma</Label>
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                size="sm"
+                value={language}
+                onValueChange={(v) => v && setLanguage(v as Language)}
+                aria-labelledby="pr-language"
               >
-                ES
-              </button>
-              <button
-                className={`px-3 py-1.5 text-sm transition-colors ${
-                  language === "en"
-                    ? "bg-primary text-white"
-                    : "bg-surface-light dark:bg-surface-dark text-text-light dark:text-text-dark hover:bg-surface-muted-light dark:hover:bg-surface-muted-dark"
-                }`}
-                onClick={() => setLanguage("en")}
-              >
-                EN
-              </button>
+                <ToggleGroupItem value="es" className="px-3">ES</ToggleGroupItem>
+                <ToggleGroupItem value="en" className="px-3">EN</ToggleGroupItem>
+              </ToggleGroup>
+              <div className="flex-1" />
+              <CollapsibleTrigger asChild>
+                <Button variant="ghost" size="sm" aria-label="Configuración de IA">
+                  <Settings />
+                  {!hasApiKey ? (
+                    <Badge variant="warning">Configurar</Badge>
+                  ) : (
+                    <span className="hidden sm:inline">IA</span>
+                  )}
+                  <ChevronDown
+                    className={`transition-transform ${showSettings ? "rotate-180" : ""}`}
+                  />
+                </Button>
+              </CollapsibleTrigger>
             </div>
-            <div className="flex-1" />
-            <button
-              onClick={() => setShowSettings(!showSettings)}
-              className="btn btn-ghost p-2 flex items-center gap-1 text-sm"
-              aria-label="Configuración de IA"
-            >
-              <Settings className="w-4 h-4" />
-              {!hasApiKey && (
-                <span className="text-xs text-amber-600 dark:text-amber-400">
-                  Configurar
-                </span>
-              )}
-            </button>
-          </div>
 
-          {/* OpenRouter Settings (collapsible) */}
-          {showSettings && (
-            <div className="card !mb-0 space-y-3">
-              <div className="flex items-center justify-between">
-                <h4 className="text-sm font-medium text-text-light dark:text-text-dark">
-                  Configuración de OpenRouter
-                </h4>
-                <a
-                  href="https://openrouter.ai/keys"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs text-primary hover:underline flex items-center gap-1"
-                >
-                  Obtener API key
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
-              <p className="text-sm text-text-muted-light dark:text-text-muted-dark">
-                {aiStatus?.configured ? (
-                  <>
-                    API key configurada. Modelo:{" "}
-                    <code className="bg-surface-muted-light dark:bg-surface-muted-dark px-1 rounded">
-                      {aiStatus.model}
-                    </code>
-                  </>
-                ) : (
-                  "No hay API key configurada."
-                )}
-              </p>
-              <p className="text-xs text-text-muted-light dark:text-text-muted-dark">
-                Se configura en el <code>.env</code> del servidor con{" "}
-                <code>OPENROUTER_API_KEY</code> y, opcionalmente,{" "}
-                <code>OPENROUTER_MODEL</code> (ver{" "}
-                <a
-                  href="https://openrouter.ai/models"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline"
-                >
-                  openrouter.ai/models
-                </a>
-                ). Reinicia el servidor tras cambiarlo.
-              </p>
-              <div className="flex gap-2">
-                <button
+            <CollapsibleContent>
+              <div className="mt-3 space-y-3 rounded-lg border bg-muted/30 p-4">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-sm font-medium">Configuración de OpenRouter</h4>
+                  <a
+                    href="https://openrouter.ai/keys"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1 text-xs text-primary hover:underline"
+                  >
+                    Obtener API key
+                    <ExternalLink className="size-3" />
+                  </a>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {aiStatus?.configured ? (
+                    <>
+                      API key configurada. Modelo: <code className={code}>{aiStatus.model}</code>
+                    </>
+                  ) : (
+                    "No hay API key configurada."
+                  )}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Se configura en el <code className={code}>.env</code> del servidor con{" "}
+                  <code className={code}>OPENROUTER_API_KEY</code> y, opcionalmente,{" "}
+                  <code className={code}>OPENROUTER_MODEL</code> (ver{" "}
+                  <a
+                    href="https://openrouter.ai/models"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline"
+                  >
+                    openrouter.ai/models
+                  </a>
+                  ). Reinicia el servidor tras cambiarlo.
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={handleTestConnection}
                   disabled={testingConnection || !aiStatus?.configured}
-                  className="btn btn-secondary text-sm flex items-center gap-2"
                 >
                   {testingConnection ? (
-                    <Loader2 className="w-3 h-3 animate-spin" />
+                    <Loader2 className="animate-spin" />
                   ) : connectionStatus === "success" ? (
-                    <span className="w-2 h-2 rounded-full bg-green-500" />
+                    <span className="size-2 rounded-full bg-success" />
                   ) : connectionStatus === "error" ? (
-                    <span className="w-2 h-2 rounded-full bg-red-500" />
+                    <span className="size-2 rounded-full bg-destructive" />
                   ) : null}
                   Probar conexión
-                </button>
+                </Button>
               </div>
-            </div>
-          )}
+            </CollapsibleContent>
+          </Collapsible>
 
-          {/* Branch selector (non-PR mode) */}
           {!prNumber && (
-            <div className="card !mb-0 space-y-3">
-              <h4 className="text-sm font-medium text-text-light dark:text-text-dark flex items-center gap-2">
-                <GitBranch className="w-4 h-4" />
+            <div className="space-y-3 rounded-lg border p-4">
+              <Label htmlFor="pr-branch" className="flex items-center gap-2">
+                <GitBranch className="size-4" />
                 Rama
-              </h4>
+              </Label>
               {loadingBranches ? (
-                <div className="flex items-center gap-2 text-sm text-text-muted-light dark:text-text-muted-dark">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando ramas...
-                </div>
+                <Skeleton className="h-9 w-full" />
               ) : branches.length === 0 ? (
-                <p className="text-sm text-text-muted-light dark:text-text-muted-dark">
+                <p className="text-sm text-muted-foreground">
                   No se encontraron ramas en el repositorio.
                 </p>
               ) : (
-                <select
-                  className="input"
-                  value={selectedBranch}
-                  onChange={(e) => setSelectedBranch(e.target.value)}
-                >
-                  {branches.map((b) => (
-                    <option key={b.name} value={b.name}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
+                <Select value={selectedBranch} onValueChange={setSelectedBranch}>
+                  <SelectTrigger id="pr-branch" className="w-full font-mono">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {branches.map((b) => (
+                      <SelectItem key={b.name} value={b.name} className="font-mono">
+                        {b.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               )}
 
-              {/* Branch changes preview */}
               {loadingChanges && (
-                <div className="flex items-center gap-2 text-sm text-text-muted-light dark:text-text-muted-dark">
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="size-4 animate-spin" />
                   Cargando cambios...
                 </div>
               )}
               {branchChanges && !loadingChanges && (
-                <div className="flex items-center gap-4 text-sm text-text-muted-light dark:text-text-muted-dark">
-                  <span className="flex items-center gap-1">
-                    <FileText className="w-4 h-4" />
+                <div className="flex flex-wrap gap-2">
+                  <Badge variant="secondary">
+                    <FileText />
                     {branchChanges.commits.length} commit
                     {branchChanges.commits.length !== 1 ? "s" : ""}
-                  </span>
-                  <span>
+                  </Badge>
+                  <Badge variant="secondary">
                     {branchChanges.diffs.length} archivo
                     {branchChanges.diffs.length !== 1 ? "s" : ""} modificado
                     {branchChanges.diffs.length !== 1 ? "s" : ""}
-                  </span>
+                  </Badge>
                 </div>
               )}
             </div>
           )}
 
-          {/* Generate button */}
           {!description && !loading && (
-            <button
+            <Button
+              size="lg"
+              className="w-full"
               onClick={handleGenerate}
               disabled={!hasApiKey || (!prNumber && !selectedBranch)}
-              className="btn btn-primary w-full py-3 text-base flex items-center justify-center gap-2"
             >
-              Generar Descripción
-            </button>
+              <Sparkles />
+              Generar descripción
+            </Button>
           )}
 
-          {/* Loading */}
           {loading && (
-            <div className="flex flex-col items-center justify-center py-8 gap-3">
-              <Loader2 className="w-8 h-8 animate-spin text-primary" />
-              <p className="text-sm text-text-muted-light dark:text-text-muted-dark">
+            <div className="space-y-2" aria-busy="true">
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="size-4 animate-spin text-primary" />
                 Generando descripción con OpenRouter...
               </p>
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-5/6" />
+              <Skeleton className="h-4 w-2/3" />
             </div>
           )}
 
-          {/* Error */}
           {error && (
-            <div className="bg-red-100 dark:bg-red-900/30 border border-red-400 dark:border-red-600 rounded-lg p-3 flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 mt-0.5 shrink-0" />
-              <div>
-                <p className="text-sm text-red-800 dark:text-red-200">
-                  {error}
-                </p>
-              </div>
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           )}
 
-          {/* Description output */}
           {description && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-sm text-text-muted-light dark:text-text-muted-dark">
-                  Descripción generada:
-                </label>
+                <Label htmlFor="pr-description">Descripción generada</Label>
                 <div className="flex gap-2">
-                  <button
-                    onClick={handleCopy}
-                    className="btn btn-secondary text-sm flex items-center gap-1"
-                  >
-                    {copied ? (
-                      <Check className="w-3 h-3" />
-                    ) : (
-                      <Copy className="w-3 h-3" />
-                    )}
+                  <Button variant="outline" size="sm" onClick={handleCopy}>
+                    {copied ? <Check /> : <Copy />}
                     {copied ? "Copiado" : "Copiar"}
-                  </button>
-                  <button
-                    onClick={handleGenerate}
-                    disabled={loading}
-                    className="btn btn-secondary text-sm"
-                  >
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={handleGenerate} disabled={loading}>
+                    <RefreshCw />
                     Regenerar
-                  </button>
+                  </Button>
                 </div>
               </div>
-              <textarea
-                className="input min-h-[300px] font-mono text-sm resize-y"
+              <Textarea
+                id="pr-description"
+                className="min-h-[300px] resize-y font-mono text-sm"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
@@ -393,13 +384,12 @@ export default function PrDescriptionModal({
           )}
         </div>
 
-        {/* Footer */}
-        <div className="flex justify-end gap-2 p-4 border-t border-border-light dark:border-border-dark">
-          <button onClick={onClose} className="btn btn-secondary">
-            Cerrar
-          </button>
-        </div>
-      </div>
-    </div>
+        <DialogFooter className="border-t p-4">
+          <DialogClose asChild>
+            <Button variant="outline">Cerrar</Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

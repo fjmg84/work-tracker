@@ -1,4 +1,12 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface MonthYearSelectorProps {
   year: number;
@@ -18,6 +26,11 @@ export default function MonthYearSelector({
   onYearChange,
   onMonthChange,
 }: MonthYearSelectorProps) {
+  const currentYear = new Date().getFullYear();
+  const years = Array.from({ length: 7 }, (_, i) => currentYear - 5 + i);
+  if (!years.includes(year)) years.push(year);
+  years.sort((a, b) => a - b);
+
   const prev = () => {
     if (month === 1) {
       onMonthChange(12);
@@ -37,29 +50,37 @@ export default function MonthYearSelector({
   };
 
   return (
-    <div className="flex items-center gap-2">
-      <button
-        className="btn btn-ghost p-2"
-        onClick={prev}
-        aria-label="Mes anterior"
-      >
-        <ChevronLeft className="w-4 h-4" />
-      </button>
-      <div className="text-center min-w-[140px]">
-        <div className="text-sm font-medium text-text-light dark:text-text-dark">
-          {MONTHS[month - 1]}
-        </div>
-        <div className="text-xs text-text-muted-light dark:text-text-muted-dark">
-          {year}
-        </div>
-      </div>
-      <button
-        className="btn btn-ghost p-2"
-        onClick={next}
-        aria-label="Mes siguiente"
-      >
-        <ChevronRight className="w-4 h-4" />
-      </button>
+    <div className="flex items-center gap-1">
+      <Button variant="ghost" size="icon" onClick={prev} aria-label="Mes anterior">
+        <ChevronLeft />
+      </Button>
+      <Select value={String(month)} onValueChange={(v) => onMonthChange(Number(v))}>
+        <SelectTrigger className="w-32" aria-label="Mes">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {MONTHS.map((name, i) => (
+            <SelectItem key={name} value={String(i + 1)}>
+              {name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Select value={String(year)} onValueChange={(v) => onYearChange(Number(v))}>
+        <SelectTrigger className="w-24" aria-label="Año">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {years.map((y) => (
+            <SelectItem key={y} value={String(y)}>
+              {y}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Button variant="ghost" size="icon" onClick={next} aria-label="Mes siguiente">
+        <ChevronRight />
+      </Button>
     </div>
   );
 }

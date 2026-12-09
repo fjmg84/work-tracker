@@ -5,7 +5,6 @@ import PrDescriptionModal from "./PrDescriptionModal";
 import { useAppStore } from "../store/appStore";
 import {
   ChevronRight,
-  ChevronDown,
   GitPullRequest,
   GitCommit,
   AlertCircle,
@@ -13,6 +12,35 @@ import {
   Activity as ActivityIcon,
   Sparkles,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+
+const PR_STATE_VARIANT = {
+  open: "success",
+  merged: "meet",
+  closed: "muted",
+} as const;
 import { api } from "../lib/api";
 
 export default function Activity() {
@@ -126,179 +154,176 @@ export default function Activity() {
   }, [result]);
 
   return (
-    <div className="card">
-      <h3 className="text-base font-medium text-text-light dark:text-text-dark mb-3">
-        Actividad de GitHub
-      </h3>
+    <Card>
+      <CardHeader>
+        <CardTitle>Actividad de GitHub</CardTitle>
+        <CardDescription>PRs y commits del mes en todos tus proyectos.</CardDescription>
+      </CardHeader>
 
-      <div className="flex gap-3 mb-3 items-end">
-        <MonthYearSelector
-          year={year}
-          month={month}
-          onYearChange={setYear}
-          onMonthChange={setMonth}
-        />
-        <div className="flex-1">
-          <button
-            className="btn btn-primary w-full flex items-center justify-center gap-2"
+      <CardContent className="space-y-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <MonthYearSelector
+            year={year}
+            month={month}
+            onYearChange={setYear}
+            onMonthChange={setMonth}
+          />
+          <Button
+            className="flex-1"
             onClick={load}
             disabled={loading || projects.length === 0}
           >
-            {loading ? (
-              <>
-                <RefreshCw className="w-4 h-4 animate-spin" />
-                Cargando...
-              </>
-            ) : (
-              <>
-                <RefreshCw className="w-4 h-4" />
-                Consultar GitHub
-              </>
-            )}
-          </button>
+            <RefreshCw className={loading ? "animate-spin" : undefined} />
+            {loading ? "Cargando..." : "Consultar GitHub"}
+          </Button>
         </div>
-      </div>
 
-      {error && (
-        <div className="flex items-center gap-2 text-sm text-danger">
-          <AlertCircle className="w-4 h-4" />
-          {error}
-        </div>
-      )}
+        {error && (
+          <Alert variant="destructive">
+            <AlertCircle />
+            <AlertTitle>No se pudo cargar la actividad</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
 
-      {errors.length > 0 && (
-        <div className="mt-3">
-          {errors.map((e, i) => (
-            <p key={i} className="text-sm text-danger flex items-center gap-2">
-              <AlertCircle className="w-4 h-4" />
-              Error en {e.projectName}: {e.message}
-            </p>
-          ))}
-        </div>
-      )}
+        {errors.length > 0 && (
+          <Alert variant="destructive">
+            <AlertCircle />
+            <AlertTitle>Algunos proyectos fallaron</AlertTitle>
+            <AlertDescription>
+              <ul className="list-inside list-disc">
+                {errors.map((e, i) => (
+                  <li key={i}>
+                    {e.projectName}: {e.message}
+                  </li>
+                ))}
+              </ul>
+            </AlertDescription>
+          </Alert>
+        )}
 
-      {result && (
-        <>
-          {groupedByRepo.size === 0 ? (
-            <div className="text-center py-8">
-              <ActivityIcon className="w-12 h-12 mx-auto text-text-muted-light dark:text-text-muted-dark mb-3" />
-              <p className="text-text-muted-light dark:text-text-muted-dark">
-                No se encontraron PRs.
-              </p>
-            </div>
-          ) : (
-            Array.from(groupedByRepo.entries()).map(([repo, prs]) => (
-              <div key={repo} className="mt-3">
-                <h4
-                  className="text-sm font-medium cursor-pointer select-none text-text-light dark:text-text-dark hover:text-primary flex items-center gap-2"
-                  onClick={() => toggleRepo(repo)}
-                >
-                  {openRepos.has(repo) ? (
-                    <ChevronDown className="w-4 h-4" />
-                  ) : (
-                    <ChevronRight className="w-4 h-4" />
-                  )}
-                  {repo}
-                </h4>
-
-                {openRepos.has(repo) && (
-                  <>
-                    {prs.length === 0 ? (
-                      <p className="text-text-muted-light dark:text-text-muted-dark text-center py-5 italic">
-                        No se encontraron PRs.
-                      </p>
-                    ) : (
-                      prs.map((pr) => (
-                        <div key={pr.id} className="mt-3">
-                          <div className="py-2 border-b border-border-light dark:border-border-dark last:border-b-0">
-                            <div className="flex items-start gap-2">
-                              <GitPullRequest className="w-4 h-4 mt-0.5 text-primary" />
-                              <div className="flex-1">
-                                <a
-                                  href={pr.html_url}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="text-primary font-semibold no-underline hover:underline"
-                                >
-                                  #{pr.number} {pr.title}
-                                </a>
-                                <div className="text-xs text-text-muted-light dark:text-text-muted-dark mt-0.5 flex items-center gap-2">
-                                  {new Date(pr.created_at).toLocaleDateString(
-                                    "es-ES",
-                                  )}{" "}
-                                  · {pr.projectName}
-                                  <span
-                                    className={`badge ${
-                                      pr.state === "open"
-                                        ? "badge-green"
-                                        : pr.state === "closed"
-                                          ? "badge-gray"
-                                          : pr.state === "merged"
-                                            ? "badge-purple"
-                                            : "badge-blue"
-                                    }`}
-                                  >
-                                    {pr.state}
-                                  </span>
-                                </div>
-                              </div>
-                              {pr.commits && pr.commits.length > 0 && (
-                                <button
-                                  onClick={() => openPrDescription(pr)}
-                                  className="btn btn-secondary text-xs flex items-center gap-1 mt-2"
-                                  title="Generar descripción del PR con IA"
-                                >
-                                  <Sparkles className="w-3 h-3" />
-                                  Generar descripción
-                                </button>
-                              )}
-                            </div>
-                          </div>
-
-                          {pr.commits && pr.commits.length > 0 && (
-                            <div className="mt-2 ml-5">
-                              <h6 className="text-sm font-medium text-text-light dark:text-text-dark flex items-center gap-2">
-                                <GitCommit className="w-4 h-4" />
-                                Commits ({pr.commits.length})
-                              </h6>
-                              {pr.commits.map((c) => (
-                                <div
-                                  key={c.sha}
-                                  className="py-2 border-b border-border-light dark:border-border-dark last:border-b-0"
-                                >
-                                  <div className="flex items-start gap-2">
-                                    <GitCommit className="w-4 h-4 mt-0.5 text-text-muted-light dark:text-text-muted-dark" />
-                                    <div className="flex-1">
-                                      <a
-                                        href={c.html_url}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="text-primary font-semibold no-underline hover:underline"
-                                      >
-                                        {c.sha.substring(0, 7)}
-                                      </a>{" "}
-                                      {c.message}
-                                      <div className="text-xs text-text-muted-light dark:text-text-muted-dark mt-0.5">
-                                        {new Date(c.date).toLocaleDateString(
-                                          "es-ES",
-                                        )}
-                                      </div>
-                                    </div>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      ))
-                    )}
-                  </>
-                )}
+        {loading && (
+          <div className="space-y-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="flex items-center gap-3">
+                <Skeleton className="size-4 rounded-full" />
+                <Skeleton className="h-4 flex-1" />
               </div>
-            ))
-          )}
-        </>
-      )}
+            ))}
+          </div>
+        )}
+
+        {!result && !loading && (
+          <Empty className="border border-dashed">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <ActivityIcon />
+              </EmptyMedia>
+              <EmptyTitle>Sin consultar</EmptyTitle>
+              <EmptyDescription>
+                {projects.length
+                  ? "Elige un mes y pulsa «Consultar GitHub»."
+                  : "Agrega un proyecto para consultar su actividad."}
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        )}
+
+        {result && groupedByRepo.size === 0 && (
+          <Empty className="border border-dashed">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <GitPullRequest />
+              </EmptyMedia>
+              <EmptyTitle>No se encontraron PRs</EmptyTitle>
+              <EmptyDescription>No hay pull requests tuyos en este mes.</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        )}
+
+        {result &&
+          Array.from(groupedByRepo.entries()).map(([repo, prs]) => (
+            <Collapsible
+              key={repo}
+              open={openRepos.has(repo)}
+              onOpenChange={() => toggleRepo(repo)}
+              className="rounded-lg border"
+            >
+              <CollapsibleTrigger className="group flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors hover:bg-muted/50">
+                <ChevronRight className="size-4 transition-transform group-data-[state=open]:rotate-90" />
+                <span className="flex-1 truncate font-mono">{repo}</span>
+                <Badge variant="secondary">{prs.length} PRs</Badge>
+              </CollapsibleTrigger>
+
+              <CollapsibleContent className="divide-y border-t">
+                {prs.map((pr) => (
+                  <div key={pr.id} className="space-y-2 px-3 py-3">
+                    <div className="flex items-start gap-2">
+                      <GitPullRequest className="mt-0.5 size-4 shrink-0 text-primary" />
+                      <div className="min-w-0 flex-1">
+                        <a
+                          href={pr.html_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-medium text-primary hover:underline"
+                        >
+                          #{pr.number} {pr.title}
+                        </a>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                          {new Date(pr.created_at).toLocaleDateString("es-ES")} ·{" "}
+                          {pr.projectName}
+                          <Badge
+                            variant={
+                              PR_STATE_VARIANT[pr.state as keyof typeof PR_STATE_VARIANT] ?? "work"
+                            }
+                          >
+                            {pr.state}
+                          </Badge>
+                        </div>
+                      </div>
+                      {pr.commits && pr.commits.length > 0 && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => openPrDescription(pr)}
+                        >
+                          <Sparkles />
+                          <span className="hidden sm:inline">Generar descripción</span>
+                          <span className="sm:hidden">IA</span>
+                        </Button>
+                      )}
+                    </div>
+
+                    {pr.commits && pr.commits.length > 0 && (
+                      <div className="ml-6 space-y-1 border-l pl-3">
+                        <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                          <GitCommit className="size-3.5" />
+                          Commits ({pr.commits.length})
+                        </p>
+                        {pr.commits.map((c) => (
+                          <div key={c.sha} className="text-sm">
+                            <a
+                              href={c.html_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="font-mono text-xs text-primary hover:underline"
+                            >
+                              {c.sha.substring(0, 7)}
+                            </a>{" "}
+                            {c.message}
+                            <span className="ml-2 text-xs text-muted-foreground">
+                              {new Date(c.date).toLocaleDateString("es-ES")}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </CollapsibleContent>
+            </Collapsible>
+          ))}
+      </CardContent>
 
       {showPrModal && selectedPr && (
         <PrDescriptionModal
@@ -313,6 +338,6 @@ export default function Activity() {
           notes=""
         />
       )}
-    </div>
+    </Card>
   );
 }
